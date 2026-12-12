@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editor map · Přátelská přestřelka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+.ed{max-width:1400px;margin:0 auto;padding:0 16px 30px;display:grid;grid-template-columns:200px minmax(0,1fr) 260px;gap:14px;align-items:start}
+@media(max-width:1000px){.ed{grid-template-columns:minmax(0,1fr)}}
+.pane{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px}
+.pane h2{font:11px/1.5 'Press Start 2P',monospace;margin:0 0 10px;color:var(--sup)}
+.tools{display:grid;gap:6px}
+.tools button{display:flex;gap:10px;align-items:center;min-height:42px;padding:6px 10px;border-radius:8px;border:2px solid var(--line);background:#160f1f;color:var(--ink);cursor:pointer;text-align:left;font-size:14px}
+.tools button[aria-pressed=true]{border-color:var(--gold);background:#2d2040}
+.tools i{width:22px;height:22px;flex:none;border-radius:4px;display:block}
+.tools kbd{margin-left:auto;font:10px 'Press Start 2P',monospace;color:var(--mut)}
+#view{overflow:auto;max-height:calc(100vh - 110px);border-radius:10px;background:#0b0710;border:2px solid var(--line)}
+#ecv{display:block;cursor:crosshair;image-rendering:pixelated}
+.stat{font-size:13px;color:var(--mut);margin:6px 0}
+.stat b{color:var(--ink)}
+.warn{color:var(--gold);font-size:13px;margin:4px 0}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+textarea{width:100%;min-height:90px;border-radius:8px;border:2px solid var(--line);background:#160f1f;color:var(--ink);font:12px/1.4 ui-monospace,monospace;padding:8px}
+.row button,.row a.btn{flex:1 1 100px;min-height:40px;font-size:14px}
+#msg{color:var(--gold);font-size:13px;min-height:1.2em;margin:6px 0 0}
+</style>
+</head><body>
+<header><h1>Editor <b>map</b></h1><nav><a href="index.html">← Zpět do hry</a></nav></header>
+<div class="ed">
+  <aside class="pane">
+    <h2>Nástroje</h2>
+    <div class="tools" id="tools"></div>
+    <hr>
+    <div class="tools" id="modes">
+      <button type="button" data-m="brush" aria-pressed="true">Štětec<kbd>B</kbd></button>
+      <button type="button" data-m="rect" aria-pressed="false">Obdélník<kbd>R</kbd></button>
+      <button type="button" data-m="fill" aria-pressed="false">Vyplnit plochu<kbd>F</kbd></button>
+    </div>
+    <p class="note">Levé tlačítko kreslí, pravé maže. Ctrl+Z vrátí krok zpět.</p>
+  </aside>
+  <main>
+    <div id="view"><canvas id="ecv"></canvas></div>
+  </main>
+  <aside class="pane">
+    <h2>Mapa</h2>
+    <label>Otevřít<select id="open"></select></label>
+    <div class="row"><button id="bNew" class="sec">Nová</button><button id="bDel" class="sec">Smazat</button></div>
+    <hr>
+    <label>Název<input type="text" id="name" maxlength="40"></label>
+    <label>Vzhled<select id="theme"></select></label>
+    <div class="mini">
+      <label>Šířka<input type="text" id="w" inputmode="numeric"></label>
+      <label>Výška<input type="text" id="h" inputmode="numeric"></label>
+    </div>
+    <div class="row"><button id="bSize" class="sec">Změnit velikost</button></div>
+    <label style="margin-top:10px">Přiblížení<select id="zoom"><option value="1">100 %</option><option value=".75">75 %</option><option value=".5">50 %</option><option value=".35">35 %</option></select></label>
+    <div id="stats"></div>
+    <div class="row"><button id="bSave">Uložit</button><button id="bTest" class="sec">Vyzkoušet</button></div>
+    <p id="msg"></p>
+    <hr>
+    <h2>Sdílení</h2>
+    <div class="row"><button id="bExport" class="sec">Stáhnout .json</button><button id="bCopy" class="sec">Kopírovat</button></div>
+    <label style="margin-top:8px">Import (vlož JSON nebo vyber soubor)<textarea id="imp" placeholder='{"name":"…","tiles":[…]}'></textarea></label>
+    <input type="file" id="file" accept=".json,application/json">
+    <div class="row"><button id="bImport" class="sec">Načíst</button></div>
+  </aside>
+</div>
+<section class="help">
+  <div><h3>Jak na to</h3>
+    <p>Vyber dlaždici vlevo a kresli do mapy. Hráči potřebují aspoň dva starty (S), lepší je jich mít šest a víc.</p>
+    <p>Plošina (=) se dá proskočit zespodu a seskočit z ní dolů. Zeď (#) je pevná. Bodáky (^) zabíjí, v tématu Sopka vypadají jako láva.</p>
+    <p>Postava doskočí asi 4 dlaždice vysoko, takže mezery mezi patry dělej nejvýš 4 dlaždice.</p></div>
+  <div><h3>Ukládání</h3>
+    <p>Uložit: mapa se uloží v prohlížeči a ve hře se objeví v nabídce map. Vyzkoušet: otevře hru rovnou na téhle mapě.</p>
+    <p>Kamarádům mapu pošleš jako soubor .json, nebo si ji jen vyber ve hře a založ online hru. Hostitel jim ji pošle sám.</p></div>
+</section>
+<script src="js/config.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/editor.js"></script>
+</body></html>

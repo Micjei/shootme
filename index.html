@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Přátelská přestřelka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<header><h1>Přátelská <b>přestřelka</b></h1><nav><a href="editor.html">Editor map</a></nav></header>
+<div id="wrap"><div id="stage">
+<canvas id="cv" width="960" height="528" aria-label="Herní plocha"></canvas>
+
+<div id="shop" hidden role="dialog" aria-label="Obchod">
+  <header><h2>Obchod</h2><span><span id="shopMoney">$0</span> · <span id="shopTime"></span></span></header>
+  <div id="shopList"></div>
+  <button type="button" id="shopClose">Zavřít (Esc)</button>
+</div>
+
+<div id="menu"><div class="card">
+  <h2>Nová hra</h2>
+  <div class="grid2">
+    <div>
+      <label>Přezdívka<input type="text" id="nm" maxlength="14" autocomplete="off"></label>
+      <div class="sw" id="sw" role="group" aria-label="Barva hráče"></div>
+      <label>Mapa<select id="selMap"></select></label>
+      <label class="chk"><input type="checkbox" id="chkRot"> Střídat mapy po každém kole</label>
+    </div>
+    <div>
+      <label>Počet botů<select id="selBots"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>Zabití na výhru kola<select id="selLimit"><option>5</option><option>8</option><option>10</option><option>15</option><option>20</option></select></label>
+      <label>Délka kola<select id="selTime"><option value="60">1 minuta</option><option value="120">2 minuty</option><option value="180">3 minuty</option><option value="300">5 minut</option></select></label>
+      <label>Kód místnosti (online)<input type="text" id="code" maxlength="20" autocomplete="off" placeholder="arena"></label>
+    </div>
+  </div>
+  <div class="row"><button id="bOn">Hrát online</button><button id="bOff" class="sec">Hrát s boty</button></div>
+  <p class="note">Online: kdo zadá kód první, je hostitel a hraje se podle jeho nastavení a mapy. Ostatní zadají stejný kód.</p>
+  <p class="note" id="st"></p>
+  <hr>
+  <div class="grid2">
+    <label>Hudba<input type="range" id="mv" min="0" max="100"></label>
+    <label>Zvuky<input type="range" id="sv" min="0" max="100"></label>
+  </div>
+  <div class="row"><button id="bKeys" class="sec" aria-expanded="false">Nastavit ovládání</button><a class="btn sec" href="editor.html">Editor map</a></div>
+  <div id="keys" hidden>
+    <p class="note">Klikni na klávesu a stiskni novou. Esc zruší, Backspace slot vymaže. Každá akce může mít dvě klávesy.</p>
+    <div id="keyRows"></div>
+    <div class="row"><button id="bKeyReset" class="sec">Obnovit výchozí</button></div>
+  </div>
+</div></div>
+</div></div>
+
+<section class="help">
+  <div><h3>Ovládání</h3><ul id="helpKeys"></ul><p style="margin-top:8px">Myš jde použít taky: míření a levé tlačítko střílí. V obchodě kupuješ čísly 1–7. Esc vrací do menu.</p></div>
+  <div><h3>Kola a obchod</h3>
+    <p>Každé kolo začíná 10 sekundami nákupu: koupíš si zbraň, vestu nebo granáty. Pak se bojuje, dokud někdo nedosáhne limitu zabití nebo nevyprší čas.</p>
+    <p>Za zabití dostaneš $300, za výhru kola $1200, ostatní $700. Koupená výbava ti vydrží do konce kola, i když umřeš.</p>
+    <p>Bedny s otazníkem dávají náhodnou zbraň, bílé lékárničky 50 životů. Pozor na bodáky a lávu.</p></div>
+  <div><h3>Mapy</h3>
+    <p>Hra má pět map: Továrna, Noční město, Poušť, Ledovec (klouže to) a Sopka. Vlastní mapy si nakreslíš v <a href="editor.html">editoru map</a>. Uloží se ti v prohlížeči a objeví se v nabídce map.</p>
+    <p>Když hraješ online jako hostitel, ostatním se tvoje mapa pošle automaticky.</p></div>
+</section>
+
+<script src="js/config.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/net.js"></script>
+<script src="js/game.js"></script>
+</body></html>

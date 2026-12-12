@@ -1,0 +1,68 @@
+:root{color-scheme:dark;--bg:#160f1f;--ink:#f3e9ff;--acc:#ff5a3c;--sup:#3ad6c4;--gold:#ffd23f;--mut:#b3a6c6;--card:#241833;--line:#3b2a52}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit}
+a{color:var(--sup)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{max-width:1240px;margin:0 auto;padding:14px 16px 10px;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;justify-content:space-between}
+h1{font:18px/1.4 'Press Start 2P',monospace;margin:0}
+h1 b{color:var(--acc);font-weight:400}
+header nav{display:flex;gap:16px;font-size:14px}
+
+#wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+#stage{position:relative;width:min(100%,calc((100vh - 120px) * 1.818));margin:0 auto;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 0 0 2px var(--line)}
+#cv{display:block;width:100%;height:auto;cursor:none;outline:none}
+
+/* menu */
+#menu{position:absolute;inset:0;display:grid;place-items:center;background:rgba(22,15,31,.72);padding:12px;overflow:auto}
+#menu[hidden],#shop[hidden],#keys[hidden]{display:none}
+.card{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:16px 18px;width:min(640px,100%);max-height:100%;overflow:auto}
+.card h2{font:13px/1.5 'Press Start 2P',monospace;margin:0 0 10px;color:var(--sup)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:4px 16px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:8px}
+input[type=text],select{display:block;width:100%;margin-top:3px;padding:8px 10px;font-size:16px;border-radius:8px;border:2px solid var(--line);background:#160f1f;color:var(--ink)}
+label.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;min-height:40px}
+label.chk input{width:20px;height:20px}
+input[type=range]{width:100%}
+input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--sup);outline-offset:2px}
+.sw{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
+.sw button{width:32px;height:32px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
+.sw button[aria-pressed=true]{border-color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.row button,.btn{flex:1 1 150px;min-height:44px;border:0;border-radius:9px;font-weight:800;cursor:pointer;background:var(--acc);color:#1a0d08;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:0 14px}
+.row button.sec,.btn.sec{background:#3b2a52;color:var(--ink)}
+.row button:disabled{opacity:.5;cursor:wait}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+#st{color:var(--gold);min-height:1.2em}
+hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+#keys{margin-top:10px}
+.kr{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:6px;align-items:center;padding:3px 0;font-size:14px}
+.kr button{min-height:36px;border-radius:7px;border:2px solid var(--line);background:#160f1f;color:var(--ink);cursor:pointer;font-weight:600;font-size:13px}
+.kr button.wait{border-color:var(--gold);color:var(--gold)}
+
+/* obchod */
+#shop{position:absolute;right:12px;top:56px;width:min(340px,calc(100% - 24px));background:rgba(28,19,40,.95);border:2px solid var(--gold);border-radius:12px;padding:12px}
+#shop header{padding:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+#shop h2{font:12px/1.4 'Press Start 2P',monospace;margin:0;color:var(--gold)}
+#shopMoney{font-weight:800;color:var(--gold);font-size:18px}
+#shopTime{color:var(--mut);font-size:13px}
+#shopList{display:grid;gap:6px}
+#shopList button{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:7px 10px;border-radius:8px;border:2px solid var(--line);background:#160f1f;color:var(--ink);cursor:pointer;min-height:48px}
+#shopList button:hover:not(:disabled){border-color:var(--gold)}
+#shopList button:disabled{opacity:.45;cursor:not-allowed}
+#shopList button.own{border-color:var(--sup);opacity:.8}
+#shopList kbd{font:11px 'Press Start 2P',monospace;color:var(--gold)}
+#shopList small{display:block;color:var(--mut);font-size:12px;line-height:1.3}
+.sn{font-weight:600;font-size:14px}
+.sp{font-weight:800;color:var(--gold)}
+#shopClose{margin-top:8px;width:100%;min-height:38px;border-radius:8px;border:0;background:#3b2a52;color:var(--ink);cursor:pointer}
+
+/* nápověda */
+.help{max-width:1240px;margin:0 auto;padding:18px 16px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 32px}
+.help h3{font:12px/1.6 'Press Start 2P',monospace;margin:0 0 8px;color:var(--sup)}
+.help ul{margin:0;padding:0;list-style:none}
+.help li{padding:5px 0;border-bottom:1px solid var(--line);font-size:15px;display:flex;gap:10px}
+.help li b{flex:0 0 8.5em;color:var(--ink)}
+.help li span{color:var(--mut)}
+.help p{margin:0 0 8px;color:var(--mut);font-size:15px}
