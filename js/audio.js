@@ -64,6 +64,10 @@
     tick: (t, v) => { tone(t, 1200, 0, .04, 'square', .08 * v, sfxBus); },
     round: (t, v) => { [523, 659, 784, 1046].forEach((f, i) => tone(t + i * .11, f, 0, .2, 'square', .16 * v, sfxBus)); },
     win: (t, v) => { [392, 523, 659, 784, 659, 784, 1046].forEach((f, i) => tone(t + i * .1, f, 0, .22, 'triangle', .3 * v, sfxBus)); },
+    flame: (t, v) => { noise(t, .12, .18 * v, sfxBus, 'bandpass', 900, 500, 1.5); },
+    coin: (t, v) => { tone(t, 988, 0, .06, 'square', .14 * v, sfxBus); tone(t + .06, 1319, 0, .14, 'square', .14 * v, sfxBus); },
+    power: (t, v) => { [440, 554, 659, 880].forEach((f, i) => tone(t + i * .05, f, 0, .1, 'triangle', .25 * v, sfxBus)); },
+    splash: (t, v) => { noise(t, .3, .35 * v, sfxBus, 'lowpass', 1400, 300); },
     swap: (t, v) => { tone(t, 900, 0, .03, 'square', .08 * v, sfxBus); tone(t + .05, 700, 0, .03, 'square', .08 * v, sfxBus); }
   };
   A.sfx = function (name, vol) {

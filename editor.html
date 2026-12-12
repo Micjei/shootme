@@ -54,7 +54,7 @@ textarea{width:100%;min-height:90px;border-radius:8px;border:2px solid var(--lin
       <label>Výška<input type="text" id="h" inputmode="numeric"></label>
     </div>
     <div class="row"><button id="bSize" class="sec">Změnit velikost</button></div>
-    <label style="margin-top:10px">Přiblížení<select id="zoom"><option value="1">100 %</option><option value=".75">75 %</option><option value=".5">50 %</option><option value=".35">35 %</option></select></label>
+    <label style="margin-top:10px">Přiblížení<select id="zoom"><option value="1">100 %</option><option value=".75" selected>75 %</option><option value=".5">50 %</option><option value=".35">35 %</option></select></label>
     <div id="stats"></div>
     <div class="row"><button id="bSave">Uložit</button><button id="bTest" class="sec">Vyzkoušet</button></div>
     <p id="msg"></p>
@@ -69,8 +69,10 @@ textarea{width:100%;min-height:90px;border-radius:8px;border:2px solid var(--lin
 <section class="help">
   <div><h3>Jak na to</h3>
     <p>Vyber dlaždici vlevo a kresli do mapy. Hráči potřebují aspoň dva starty (S), lepší je jich mít šest a víc.</p>
-    <p>Plošina (=) se dá proskočit zespodu a seskočit z ní dolů. Zeď (#) je pevná. Bodáky (^) zabíjí, v tématu Sopka vypadají jako láva.</p>
-    <p>Postava doskočí asi 4 dlaždice vysoko, takže mezery mezi patry dělej nejvýš 4 dlaždice.</p></div>
+    <p>Plošina (=) se dá proskočit zespodu a seskočit z ní dolů. Zeď (#) a bedna (x) jsou pevné. Bodáky (^) zabíjí, v Sopce vypadají jako láva a v Poušti jako kaktusy. Ve vodě (~) se plave.</p>
+    <p>Budovy (B), stromy (T) a lampy (L) jsou jen kulisy, dá se jimi procházet. Z budovy uděláš dům tak, že do ní dáš patra z plošin.</p>
+    <p>Bedny s vylepšením a lékárničky se ve hře objevují samy na náhodných místech, kde je pod nimi zem nebo plošina.</p>
+    <p>Postava doskočí asi 4 dlaždice vysoko, takže mezery mezi patry dělej nejvýš 4 dlaždice. Celá mapa je ve hře vidět najednou, nejlépe vypadá velikost 48×27.</p></div>
   <div><h3>Ukládání</h3>
     <p>Uložit: mapa se uloží v prohlížeči a ve hře se objeví v nabídce map. Vyzkoušet: otevře hru rovnou na téhle mapě.</p>
     <p>Kamarádům mapu pošleš jako soubor .json, nebo si ji jen vyber ve hře a založ online hru. Hostitel jim ji pošle sám.</p></div>

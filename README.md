@@ -1,7 +1,7 @@
 # Přátelská přestřelka
 
 2D arénová střílečka pro kamarády. Hraje se v prohlížeči, online každý na svém počítači, nebo proti botům.
-Hra má kola s nákupem zbraní, pět map, editor map a vlastní hudbu.
+Hra má kola s nákupem zbraní, šest map, editor map a vlastní hudbu.
 
 ## Co je ve složce
 
@@ -10,7 +10,7 @@ Hra má kola s nákupem zbraní, pět map, editor map a vlastní hudbu.
 | `index.html` | hra |
 | `editor.html` | editor map |
 | `css/style.css` | vzhled stránek |
-| `js/config.js` | nastavení: zbraně, ceny v obchodě, peníze za zabití, vzhled map |
+| `js/config.js` | nastavení: zbraně, obchod a kategorie, vylepšení z beden, peníze, vzhled map |
 | `js/engine.js` | mapa, fyzika, kolize, kreslení dlaždic |
 | `js/maps.js` | vestavěné mapy a ukládání vlastních map |
 | `js/game.js` | samotná hra: kola, obchod, boti, kreslení, menu |
@@ -30,23 +30,38 @@ Hra má kola s nákupem zbraní, pět map, editor map a vlastní hudbu.
 
 ### Kola a obchod
 
-1. **Nákup (10 s):** otevře se obchod (klávesa B), kupuješ myší nebo čísly 1–7.
+1. **Nákup (12 s):** otevře se obchod (klávesa B). Vybíráš čísly nebo myší, 0 nebo Backspace jde zpět.
 2. **Boj:** dokud někdo nedosáhne limitu zabití nebo nevyprší čas.
-3. **Konec kola (5 s):** vítěz dostane $1200, ostatní $700. Za každé zabití je $300.
+3. **Konec kola (5 s):** vítěz dostane $1200, ostatní $700.
 
-Koupená zbraň, vesta i granáty vydrží do konce kola, i když umřeš. V dalším kole kupuješ znovu.
+**Peníze za zabití nedostaneš hned.** Ze zabitého vypadne měšec s $300 a musíš ho sebrat. Může ti ho vyfouknout
+i někdo jiný a po 25 sekundách zmizí.
 
-| Zboží | Cena |
+Zbraně se dají jen koupit. Na mapě se objevují na náhodných místech:
+- **modré bedny s hvězdou**, které dávají náhodné vylepšení: plný zásobník, +1 granát, +25 vesta, rychlost na 8 s,
+  dvojité poškození na 8 s nebo štít na 3 s,
+- **lékárničky**, které vrací 50 životů.
+
+Koupená výbava vydrží do konce kola, i když umřeš. V dalším kole kupuješ znovu.
+
+| Kategorie | Zboží |
 |---|---|
-| Samopal | $600 |
-| Brokovnice | $900 |
-| Útočná puška | $1300 |
-| Odstřelovačka | $1600 |
-| Raketomet | $2300 |
-| Vesta (pohltí polovinu poškození) | $400 |
-| 2 granáty (max. 4) | $300 |
+| Pistole (druhá zbraň, Q přepíná) | Rychlopalná pistole $350, Deagle $600 |
+| Samopaly | Samopal $600, Uzi $750, Tichý samopal $1000 |
+| Brokovnice | Dvouhlavňovka $700, Brokovnice $900, Automatická brokovnice $1600 |
+| Pušky | Útočná puška $1300, Bitevní puška $1800, Kulomet $2100 |
+| Odstřelovačky | Lovecká puška $900, Odstřelovačka $1600, Těžká odstřelovačka $2700 |
+| Těžké zbraně | Plamenomet $1500, Granátomet $1900, Raketomet $2300 |
+| Výbava | Vesta $400, Těžká vesta $900, 2 granáty $300, Rychlé boty $500 |
 
-Ceny a odměny změníš v `js/config.js`.
+Ceny, poškození zbraní a odměny změníš v `js/config.js`.
+
+### Mapy
+
+Továrna, Noční město (domy s patry a kanál), Poušť (pyramida, oáza, kaktusy), Ledovec (klouže to, zamrzlé jezero),
+Sopka (ostrovy nad lávou) a Přístav (sklad, jeřáb, loď a moře). Celá mapa je vždy vidět na obrazovce.
+
+Ve vodě se plave: drž skok a stoupáš, u hladiny vyskočíš ven. Láva a bodáky zabíjí, kaktusy ubírají 20 životů.
 
 ### Výchozí ovládání (dá se změnit v menu → Nastavit ovládání)
 
@@ -69,14 +84,16 @@ Myš jde použít taky.
 
 Otevři `editor.html` (z menu hry tlačítkem **Editor map**).
 
-- Vlevo vybereš dlaždici: zeď, plošina, bodáky/láva, start hráče, bedna se zbraní, lékárnička, guma.
+- Vlevo vybereš dlaždici: zeď, plošina, pevná bedna, bodáky/láva, voda, budova v pozadí, strom, lampa, start hráče, guma.
+- Budovy, stromy a lampy jsou kulisy, dá se jimi procházet. Dům uděláš tak, že do budovy dáš patra z plošin.
+- Bedny a lékárničky se nekreslí, ve hře se objevují samy na místech, kde je pod nimi zem nebo plošina.
 - Kreslí se štětcem, obdélníkem nebo vyplněním plochy. Pravé tlačítko maže, Ctrl+Z vrací krok zpět.
 - **Uložit** uloží mapu v prohlížeči a ve hře se objeví v nabídce map.
 - **Vyzkoušet** otevře hru rovnou na téhle mapě.
 - **Stáhnout .json** a **Načíst** slouží ke sdílení map s kamarády.
 
 Tipy: postava doskočí asi 4 dlaždice vysoko. Na víc hráčů je potřeba aspoň 6 startů.
-Žlutý přerušovaný rámeček ukazuje, kolik mapy je vidět na obrazovce. Větší mapy se posouvají za hráčem.
+Celá mapa se ve hře zmenší na obrazovku, nejlépe vypadá velikost 48×27 (nebo 40×22).
 
 Vlastní mapy jsou uložené jen v daném prohlížeči. Online je ale hostitel pošle ostatním sám.
 

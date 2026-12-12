@@ -1,90 +1,118 @@
 // Vygeneruje js/maps.js z popisu map (spouští se jen při vývoji: node tools/build-maps.js)
+// Mapy mají velikost obrazovky (40×22 nebo 48×27 dlaždic), aby byly vidět celé.
 const fs = require('fs');
 function Map(w, h) { this.w = w; this.h = h; this.g = Array.from({ length: h }, () => Array(w).fill(' ')); }
 Map.prototype.fill = function (x, y, w, h, ch) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (i >= 0 && j >= 0 && i < this.w && j < this.h) this.g[j][i] = ch; return this; };
+// kulisy jen do prázdných políček
+Map.prototype.deco = function (x, y, w, h, ch) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (i >= 0 && j >= 0 && i < this.w && j < this.h && this.g[j][i] === ' ') this.g[j][i] = ch; return this; };
 Map.prototype.set = function (x, y, ch) { return this.fill(x, y, 1, 1, ch); };
+Map.prototype.pts = function (list, ch) { for (const [x, y] of list) this.set(x, y, ch); return this; };
 Map.prototype.frame = function () { this.fill(0, 0, 1, this.h, '#').fill(this.w - 1, 0, 1, this.h, '#').fill(0, this.h - 1, this.w, 1, '#'); return this; };
 Map.prototype.rows = function () { return this.g.map(r => r.join('')); };
 const maps = [];
 
-// 1) Továrna – původní mapa
+// 1) Továrna – původní mapa, doplněná o haly v pozadí, lampy a bedny
 {
-  const RAW = ["", "", "  S                W               S", "======          ======          ======", "", "", "          H                  H", "        =======          =======", "                  ##", "  W               ##              W", "#####             ##             #####", "", "     ====                    ====", "            ===============", "   S                              S", "  =====                       =====", "              W        H", "                     ##", "    S      ##        ##       ##   S", "######################################"];
+  const RAW = ["", "", "  S                                S", "======          ======          ======", "", "", "", "        =======          =======", "                  ##", "                  ##", "#####             ##             #####", "", "     ====                    ====", "            ===============", "   S                              S", "  =====                       =====", "", "                     ##", "    S      ##        ##       ##   S", "######################################"];
   const m = new Map(40, 22); m.frame();
   RAW.forEach((r, i) => { for (let x = 0; x < 38; x++) if (r[x] && r[x] !== ' ') m.set(x + 1, i + 1, r[x]); });
+  m.set(20, 1, 'S').set(20, 6, 'S');
+  m.fill(15, 19, 2, 1, 'x').fill(26, 18, 1, 2, 'x').fill(27, 19, 1, 1, 'x');
+  m.deco(2, 13, 8, 6, 'B').deco(31, 13, 7, 6, 'B').deco(12, 4, 6, 6, 'B').deco(24, 4, 5, 6, 'B');
+  m.pts([[8, 19], [33, 19], [20, 12]], 'L');
   maps.push({ id: 'tovarna', name: 'Továrna', theme: 'dusk', tiles: m.rows() });
 }
 
-// 2) Noční město – střechy domů, mezi nimi uličky s neonovými bodáky
+// 2) Noční město – domy, do kterých se dá vlézt, kanál uprostřed ulice
 {
-  const m = new Map(72, 26); m.frame();
-  const B = [[1, 10, 17], [13, 20, 14], [23, 32, 18], [35, 38, 11], [41, 50, 16], [53, 60, 13], [63, 70, 17]];
-  for (const [a, b, t] of B) m.fill(a, t, b - a + 1, 26 - t, '#');
-  m.fill(1, 24, 70, 1, '^');
-  for (const [a, b, t] of B) m.fill(a, t, b - a + 1, 26 - t, '#');
-  // okna (vnitřek domu zůstává pevný, jen ozdoba přes plošiny ne)
-  // římsy a billboardy
-  [[31, 15, 2], [41, 13, 2], [3, 13, 5], [15, 10, 5], [25, 14, 5], [44, 12, 5], [55, 9, 5], [64, 13, 5], [34, 7, 6]].forEach(([x, y, w]) => m.fill(x, y, w, 1, '='));
-  [[4, 16], [16, 13], [27, 17], [36, 10], [45, 15], [56, 12], [66, 16], [36, 6]].forEach(([x, y]) => m.set(x, y, 'S'));
-  m.set(17, 9, 'W'); m.set(57, 8, 'W'); m.set(36, 5, 'W'); m.set(5, 12, 'W'); m.set(66, 12, 'W');
-  m.set(28, 13, 'H'); m.set(47, 11, 'H');
+  const m = new Map(48, 27); m.frame();
+  m.fill(1, 24, 46, 2, '#');
+  m.fill(16, 24, 10, 2, '~');                          // kanál
+  m.fill(15, 23, 12, 1, '=');                          // lávka přes kanál
+  // dům vlevo
+  m.deco(2, 10, 10, 14, 'B'); m.fill(2, 20, 10, 1, '=').fill(2, 16, 10, 1, '=').fill(2, 12, 10, 1, '=');
+  m.fill(2, 9, 8, 1, '#').fill(10, 9, 2, 1, '=');
+  // vysoký dům vpravo
+  m.deco(30, 6, 11, 18, 'B'); m.fill(30, 20, 11, 1, '=').fill(30, 16, 11, 1, '=').fill(30, 12, 11, 1, '=').fill(30, 8, 11, 1, '=');
+  m.fill(30, 5, 9, 1, '#').fill(39, 5, 2, 1, '=');
+  // malý dům úplně vpravo
+  m.deco(42, 16, 5, 8, 'B'); m.fill(42, 20, 5, 1, '=').fill(42, 16, 5, 1, '=');
+  // billboardy nad ulicí
+  m.fill(14, 19, 5, 1, '=').fill(23, 19, 5, 1, '=').fill(17, 15, 8, 1, '=').fill(14, 11, 5, 1, '=').fill(23, 11, 5, 1, '=').fill(18, 7, 6, 1, '=');
+  m.fill(13, 23, 1, 1, 'x').fill(28, 22, 1, 2, 'x').fill(29, 23, 1, 1, 'x');
+  m.pts([[14, 22], [27, 22], [44, 23]], 'L');
+  m.pts([[5, 19], [8, 15], [33, 19], [36, 11], [20, 13], [44, 15], [21, 22], [20, 5]], 'S');
   maps.push({ id: 'mesto', name: 'Noční město', theme: 'night', tiles: m.rows() });
 }
 
-// 3) Poušť – duny, pyramida uprostřed a dvě odstřelovací věže
+// 3) Poušť – pyramida, oáza s palmami a hliněný dům
 {
-  const m = new Map(60, 24); m.frame();
-  for (let x = 1; x < 59; x++) {
-    let top = 21;
-    if (x >= 8 && x <= 14) top = 20 - (x >= 10 && x <= 12 ? 1 : 0);
-    if (x >= 45 && x <= 51) top = 20 - (x >= 47 && x <= 49 ? 1 : 0);
-    if (x >= 21 && x <= 38) top = Math.max(13, 21 - Math.min(x - 21, 38 - x));
-    m.fill(x, top, 1, 23 - top, '#');
+  const m = new Map(48, 27); m.frame();
+  for (let x = 1; x < 47; x++) {
+    let top = 22;
+    if (x >= 2 && x <= 16) top = Math.max(14, 22 - Math.min(x - 2, 16 - x));
+    if (x >= 30 && x <= 32) top = 21;
+    m.fill(x, top, 1, 26 - top, '#');
   }
-  m.fill(2, 11, 1, 10, '#').fill(9, 11, 1, 9, '#');
-  m.fill(2, 15, 8, 1, '=').fill(2, 11, 8, 1, '=');
-  m.fill(50, 11, 1, 9, '#').fill(57, 11, 1, 10, '#');
-  m.fill(50, 15, 8, 1, '=').fill(50, 11, 8, 1, '=');
-  m.fill(14, 15, 6, 1, '=').fill(40, 15, 6, 1, '=').fill(26, 9, 8, 1, '=');
-  m.set(16, 20, '^').set(17, 20, '^').set(42, 20, '^').set(43, 20, '^');
-  [[4, 14], [55, 14], [6, 20], [53, 20], [29, 12], [18, 20], [41, 20], [30, 8]].forEach(([x, y]) => m.set(x, y, 'S'));
-  m.set(5, 10, 'W'); m.set(54, 10, 'W'); m.set(30, 8, 'W'); m.set(16, 14, 'W');
-  m.set(43, 14, 'H'); m.set(25, 16, 'H');
+  m.fill(20, 22, 8, 3, '~');                           // oáza
+  m.deco(34, 15, 11, 7, 'B'); m.fill(34, 18, 11, 1, '=').fill(34, 14, 9, 1, '#').fill(43, 14, 2, 1, '=');
+  m.fill(18, 18, 5, 1, '=').fill(25, 18, 5, 1, '=').fill(21, 14, 6, 1, '=').fill(7, 10, 5, 1, '=');
+  m.fill(38, 10, 5, 1, '=');
+  m.pts([[19, 21], [28, 21], [46, 21]], 'T');
+  m.pts([[17, 21], [33, 21]], '^');                     // kaktusy
+  m.pts([[3, 19], [9, 12], [15, 19], [38, 17], [40, 12], [30, 19], [45, 20], [23, 12]], 'S');
   maps.push({ id: 'poust', name: 'Poušť', theme: 'desert', tiles: m.rows() });
 }
 
-// 4) Ledovec – vysoká věž, klouže to, dole jáma s rampouchy
+// 4) Ledovec – útesy, zamrzlé jezero a smrky, klouže to
 {
-  const m = new Map(40, 34); m.frame();
-  m.fill(16, 32, 8, 1, '^');
-  const P = [[29, '=', 2, 11], [29, '=', 27, 11], [29, '#', 15, 10],
-    [25, '=', 8, 24],
-    [21, '#', 1, 8], [21, '=', 15, 10], [21, '#', 31, 8],
-    [17, '=', 5, 10], [17, '=', 25, 10],
-    [13, '=', 1, 6], [13, '#', 16, 8], [13, '=', 33, 6],
-    [9, '=', 8, 8], [9, '=', 24, 8],
-    [5, '=', 14, 12]];
-  for (const [y, ch, x, w] of P) m.fill(x, y, w, 1, ch);
-  [[4, 32], [35, 32], [4, 28], [35, 28], [20, 24], [3, 20], [36, 20], [19, 12]].forEach(([x, y]) => m.set(x, y, 'S'));
-  m.set(19, 4, 'W'); m.set(4, 12, 'W'); m.set(35, 12, 'W'); m.set(19, 28, 'W');
-  m.set(10, 16, 'H'); m.set(29, 16, 'H');
+  const m = new Map(48, 27); m.frame();
+  m.fill(1, 23, 46, 3, '#');
+  m.fill(17, 23, 13, 2, '~');                          // jezero
+  m.fill(1, 15, 8, 8, '#').fill(39, 15, 8, 8, '#');      // útesy
+  m.fill(9, 19, 4, 1, '=').fill(35, 19, 4, 1, '=');
+  m.fill(16, 19, 6, 1, '=').fill(26, 19, 6, 1, '=').fill(20, 15, 8, 1, '=');
+  m.fill(11, 11, 7, 1, '=').fill(30, 11, 7, 1, '=').fill(19, 7, 10, 1, '=');
+  m.pts([[3, 14], [6, 14], [42, 14], [45, 14], [14, 22], [33, 22]], 'T');
+  m.pts([[12, 22], [35, 22]], '^');
+  m.pts([[4, 13], [43, 13], [15, 21], [32, 21], [23, 13], [23, 5], [14, 9], [33, 9]], 'S');
   maps.push({ id: 'ledovec', name: 'Ledovec', theme: 'ice', tiles: m.rows() });
 }
 
-// 5) Sopka – ostrůvky nad lávou
+// 5) Sopka – ostrovy nad lávou, kráter nahoře
 {
-  const m = new Map(50, 22); m.frame();
-  m.fill(1, 20, 48, 1, '^');
-  [[1, 8, 17], [14, 19, 18], [22, 27, 15], [30, 35, 18], [41, 48, 17]].forEach(([a, b, t]) => m.fill(a, t, b - a + 1, 21 - t, '#'));
-  [[9, 13, 6], [35, 13, 6], [20, 10, 10], [2, 13, 5], [43, 13, 5], [12, 7, 6], [32, 7, 6]].forEach(([x, y, w]) => m.fill(x, y, w, 1, '='));
-  [[3, 16], [46, 16], [16, 17], [33, 17], [24, 14], [24, 9], [4, 12], [45, 12]].forEach(([x, y]) => m.set(x, y, 'S'));
-  m.set(14, 6, 'W'); m.set(34, 6, 'W'); m.set(25, 9, 'W'); m.set(11, 12, 'W'); m.set(37, 12, 'W');
-  m.set(6, 16, 'H'); m.set(44, 16, 'H');
+  const m = new Map(48, 27); m.frame();
+  m.fill(1, 24, 46, 2, '^');
+  m.fill(1, 19, 7, 7, '#').fill(11, 21, 5, 5, '#').fill(32, 21, 5, 5, '#').fill(40, 19, 7, 7, '#');
+  for (let x = 18; x <= 29; x++) { const top = Math.max(16, 21 - Math.min(x - 18, 29 - x)); m.fill(x, top, 1, 26 - top, '#'); }
+  m.fill(23, 16, 2, 1, '^');                           // kráter
+  m.fill(8, 17, 4, 1, '=').fill(36, 17, 4, 1, '=').fill(2, 14, 5, 1, '=').fill(41, 14, 5, 1, '=');
+  m.fill(12, 11, 6, 1, '=').fill(30, 11, 6, 1, '=').fill(20, 12, 8, 1, '=').fill(18, 8, 12, 1, '=');
+  m.deco(1, 9, 6, 5, 'B').deco(41, 9, 6, 5, 'B');
+  m.pts([[3, 18], [44, 18], [13, 20], [34, 20]], 'T');
+  m.pts([[4, 17], [44, 17], [13, 19], [34, 19], [21, 14], [10, 15], [38, 15], [23, 6]], 'S');
   maps.push({ id: 'sopka', name: 'Sopka', theme: 'lava', tiles: m.rows() });
 }
 
+// 6) Přístav – sklad, jeřáb, loď a moře
+{
+  const m = new Map(48, 27); m.frame();
+  m.fill(1, 20, 22, 6, '#');                           // nábřeží
+  m.fill(23, 21, 24, 5, '~');                          // moře
+  m.fill(23, 20, 7, 1, '=').fill(42, 20, 5, 1, '=');     // mola
+  m.fill(30, 18, 12, 5, '#');                          // trup lodi
+  m.deco(33, 13, 6, 5, 'B'); m.fill(33, 15, 6, 1, '=').fill(33, 12, 6, 1, '=');   // kajuta
+  m.set(40, 17, 'L');
+  m.deco(3, 12, 10, 8, 'B'); m.fill(3, 16, 10, 1, '=').fill(3, 12, 8, 1, '#').fill(11, 12, 2, 1, '=');   // sklad
+  m.fill(17, 8, 1, 12, '#').fill(13, 8, 10, 1, '=').fill(18, 15, 4, 1, '=').fill(19, 11, 4, 1, '=');    // jeřáb
+  m.fill(14, 18, 2, 2, 'x').fill(20, 19, 2, 1, 'x').fill(28, 19, 1, 1, 'x');
+  m.pts([[13, 19], [22, 19]], 'L');
+  m.pts([[5, 19], [8, 15], [20, 18], [26, 19], [35, 17], [36, 14], [44, 19], [20, 7]], 'S');
+  maps.push({ id: 'pristav', name: 'Přístav', theme: 'harbor', tiles: m.rows() });
+}
+
 let out = '// Vestavěné mapy. Vygenerováno skriptem tools/build-maps.js\n';
-out += '// Znaky: # zeď, = plošina, ^ bodáky/láva, S start, W bedna se zbraní, H lékárnička\n';
+out += '// Znaky: # zeď, x pevná bedna, = plošina, ^ bodáky/láva, ~ voda, B budova v pozadí, T strom, L lampa, S start\n';
 out += '(function (FS) {\n  FS.MAPS = [\n';
 out += maps.map(m => '    {\n      id: ' + JSON.stringify(m.id) + ', name: ' + JSON.stringify(m.name) + ', theme: ' + JSON.stringify(m.theme) + ',\n      tiles: [\n' + m.tiles.map(r => '        ' + JSON.stringify(r)).join(',\n') + '\n      ]\n    }').join(',\n');
 out += '\n  ];\n\n';

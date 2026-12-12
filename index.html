@@ -11,8 +11,9 @@
 <canvas id="cv" width="960" height="528" aria-label="Herní plocha"></canvas>
 
 <div id="shop" hidden role="dialog" aria-label="Obchod">
-  <header><h2>Obchod</h2><span><span id="shopMoney">$0</span> · <span id="shopTime"></span></span></header>
+  <header><h2 id="shopTitle">Obchod</h2><span><span id="shopMoney">$0</span> · <span id="shopTime"></span></span></header>
   <div id="shopList"></div>
+  <p class="note">Čísla vybírají, 0 nebo Backspace jde zpět.</p>
   <button type="button" id="shopClose">Zavřít (Esc)</button>
 </div>
 
@@ -50,13 +51,13 @@
 </div></div>
 
 <section class="help">
-  <div><h3>Ovládání</h3><ul id="helpKeys"></ul><p style="margin-top:8px">Myš jde použít taky: míření a levé tlačítko střílí. V obchodě kupuješ čísly 1–7. Esc vrací do menu.</p></div>
+  <div><h3>Ovládání</h3><ul id="helpKeys"></ul><p style="margin-top:8px">Myš jde použít taky: míření a levé tlačítko střílí. V obchodě vybíráš čísly, 0 vrací zpět. Ve vodě plaveš klávesou pro skok. Esc vrací do menu.</p></div>
   <div><h3>Kola a obchod</h3>
-    <p>Každé kolo začíná 10 sekundami nákupu: koupíš si zbraň, vestu nebo granáty. Pak se bojuje, dokud někdo nedosáhne limitu zabití nebo nevyprší čas.</p>
-    <p>Za zabití dostaneš $300, za výhru kola $1200, ostatní $700. Koupená výbava ti vydrží do konce kola, i když umřeš.</p>
-    <p>Bedny s otazníkem dávají náhodnou zbraň, bílé lékárničky 50 životů. Pozor na bodáky a lávu.</p></div>
+    <p>Každé kolo začíná 12 sekundami nákupu. Obchod má 7 kategorií: pistole, samopaly, brokovnice, pušky, odstřelovačky, těžké zbraně a výbavu. Zbraně se dají jen koupit, na mapě je nenajdeš.</p>
+    <p>Ze zabitého vypadne měšec s $300 a musíš ho sebrat (může ti ho vyfouknout i někdo jiný). Za výhru kola je $1200, ostatní dostanou $700. Koupená výbava vydrží do konce kola.</p>
+    <p>Modré bedny s hvězdou se objevují na náhodných místech a dávají vylepšení: náboje, granát, vestu, rychlost, dvojité poškození nebo štít. Bílé lékárničky vrací 50 životů.</p></div>
   <div><h3>Mapy</h3>
-    <p>Hra má pět map: Továrna, Noční město, Poušť, Ledovec (klouže to) a Sopka. Vlastní mapy si nakreslíš v <a href="editor.html">editoru map</a>. Uloží se ti v prohlížeči a objeví se v nabídce map.</p>
+    <p>Hra má šest map: Továrna, Noční město, Poušť, Ledovec (klouže to), Sopka a Přístav. Celá mapa je vždy vidět na obrazovce. Vlastní mapy si nakreslíš v <a href="editor.html">editoru map</a>. Uloží se ti v prohlížeči a objeví se v nabídce map.</p>
     <p>Když hraješ online jako hostitel, ostatním se tvoje mapa pošle automaticky.</p></div>
 </section>
 

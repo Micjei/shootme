@@ -5,17 +5,20 @@
   const TOOLS = [
     { ch: '#', n: 'Zeď', col: '#5b6170' },
     { ch: '=', n: 'Plošina', col: '#d99a2b' },
+    { ch: 'x', n: 'Pevná bedna', col: '#9a6a3a' },
     { ch: '^', n: 'Bodáky / láva', col: '#ff6a1a' },
+    { ch: '~', n: 'Voda', col: '#2f7fc0' },
+    { ch: 'B', n: 'Budova v pozadí', col: '#4a3a5a' },
+    { ch: 'T', n: 'Strom', col: '#3f6b3a' },
+    { ch: 'L', n: 'Lampa', col: '#ffe9a8' },
     { ch: 'S', n: 'Start hráče', col: '#3ad6c4' },
-    { ch: 'W', n: 'Bedna se zbraní', col: '#b5793b' },
-    { ch: 'H', n: 'Lékárnička', col: '#f4f1ea' },
     { ch: ' ', n: 'Guma', col: '#160f1f' }
   ];
-  let map = null, rows = null, tool = '#', mode = 'brush', zoom = 1, painting = 0, rectStart = null, hover = null, undo = [], dirty = false, sourceId = null;
+  let map = null, rows = null, tool = '#', mode = 'brush', zoom = .75, painting = 0, rectStart = null, hover = null, undo = [], dirty = false, sourceId = null;
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
   // ---------- nástroje ----------
-  $('tools').innerHTML = TOOLS.map((t, i) => '<button type="button" data-ch="' + (t.ch === ' ' ? 'sp' : esc(t.ch)) + '" aria-pressed="' + (t.ch === tool) + '"><i style="background:' + t.col + ';' + (t.ch === ' ' ? 'border:2px dashed #6b5a85' : '') + '"></i>' + t.n + '<kbd>' + (i + 1) + '</kbd></button>').join('');
+  $('tools').innerHTML = TOOLS.map((t, i) => '<button type="button" data-ch="' + (t.ch === ' ' ? 'sp' : esc(t.ch)) + '" aria-pressed="' + (t.ch === tool) + '"><i style="background:' + t.col + ';' + (t.ch === ' ' ? 'border:2px dashed #6b5a85' : '') + '"></i>' + t.n + '<kbd>' + ((i + 1) % 10) + '</kbd></button>').join('');
   function setTool(ch) { tool = ch; for (const b of $('tools').children) b.setAttribute('aria-pressed', (b.dataset.ch === 'sp' ? ' ' : b.dataset.ch) === ch); }
   function setMode(m) { mode = m; for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.m === m); }
   $('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTool(b.dataset.ch === 'sp' ? ' ' : b.dataset.ch); });
@@ -49,11 +52,11 @@
   });
   let lossArmed = 0;
   function confirmLoss() { if (Date.now() - lossArmed < 4000) return true; lossArmed = Date.now(); say('Máš neuložené změny. Klikni znovu, pokud je chceš zahodit.'); return false; }
-  $('bNew').addEventListener('click', () => { if (dirty && !confirmLoss()) return; load(blank(48, 24), false); fillOpen(); say('Nová prázdná mapa.'); });
+  $('bNew').addEventListener('click', () => { if (dirty && !confirmLoss()) return; load(blank(48, 27), false); fillOpen(); say('Nová prázdná mapa.'); });
   $('bDel').addEventListener('click', () => {
     if (!sourceId) { say('Smazat jde jen uloženou vlastní mapu.'); return; }
     if (Date.now() - (lossArmed || 0) > 4000) { lossArmed = Date.now(); say('Klikni znovu pro smazání mapy „' + map.name + '“.'); return; }
-    FS.mapStore.remove(sourceId); say('Mapa smazána.'); load(blank(48, 24), false); fillOpen();
+    FS.mapStore.remove(sourceId); say('Mapa smazána.'); load(blank(48, 27), false); fillOpen();
   });
   $('bSize').addEventListener('click', () => {
     const w = Math.max(20, Math.min(160, parseInt($('w').value, 10) || map.w)), h = Math.max(14, Math.min(80, parseInt($('h').value, 10) || map.h));
@@ -102,7 +105,7 @@
     const tag = e.target && e.target.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); if (undo.length) { rows = undo.pop(); map.h = rows.length; map.w = rows[0].length; $('w').value = map.w; $('h').value = map.h; resize(); draw(); stats(); } return; }
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); save(); return; }
-    const d = /^Digit([1-7])$/.exec(e.code); if (d) setTool(TOOLS[+d[1] - 1].ch);
+    const d = /^Digit([0-9])$/.exec(e.code); if (d) { const t = TOOLS[(+d[1] + 9) % 10]; if (t) setTool(t.ch); }
     if (e.code === 'KeyB') setMode('brush'); if (e.code === 'KeyR') setMode('rect'); if (e.code === 'KeyF') setMode('fill');
   });
   addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
@@ -115,21 +118,18 @@
     c.setTransform(zoom, 0, 0, zoom, 0, 0);
     const gr = c.createLinearGradient(0, 0, 0, map.h * T); gr.addColorStop(0, th.sky[0]); gr.addColorStop(.6, th.sky[1]); gr.addColorStop(1, th.sky[2]);
     c.fillStyle = gr; c.fillRect(0, 0, map.w * T, map.h * T);
-    const lvl = { w: map.w, h: map.h, rows: rows.map(r => r.join('')), tile: FS.Level.prototype.tile };
+    const lvl = { w: map.w, h: map.h, rows: rows.map(r => r.join('')), raw: FS.Level.prototype.raw, tile: FS.Level.prototype.tile };
     FS.drawTiles(c, lvl, th, 0, 0, map.w, map.h);
+    FS.drawWater(c, lvl, th);
     c.font = '800 14px Rubik,sans-serif'; c.textAlign = 'center';
     for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
       const ch = rows[y][x], px = x * T, py = y * T;
       if (ch === 'S') { c.fillStyle = '#3ad6c4'; c.fillRect(px + 7, py + 4, 10, 18); c.fillStyle = '#0d3f3a'; c.fillText('S', px + 12, py + 18); }
-      else if (ch === 'W') { c.fillStyle = '#b5793b'; c.fillRect(px + 4, py + 10, 16, 14); c.fillStyle = '#ffe9b0'; c.fillText('?', px + 12, py + 22); }
-      else if (ch === 'H') { c.fillStyle = '#f4f1ea'; c.fillRect(px + 4, py + 10, 16, 14); c.fillStyle = '#e0262f'; c.fillRect(px + 10, py + 12, 4, 10); c.fillRect(px + 6, py + 15, 12, 4); }
     }
     c.strokeStyle = 'rgba(255,255,255,.08)'; c.lineWidth = 1 / zoom; c.beginPath();
     for (let x = 0; x <= map.w; x++) { c.moveTo(x * T, 0); c.lineTo(x * T, map.h * T); }
     for (let y = 0; y <= map.h; y++) { c.moveTo(0, y * T); c.lineTo(map.w * T, y * T); }
     c.stroke();
-    // obrazovka hry pro představu velikosti
-    c.strokeStyle = 'rgba(255,210,63,.35)'; c.setLineDash([8, 6]); c.lineWidth = 2 / zoom; c.strokeRect(1, map.h * T - FS.VH, FS.VW, FS.VH - 1); c.setLineDash([]);
     if (hover) {
       c.strokeStyle = '#ffd23f'; c.lineWidth = 2 / zoom;
       if (painting && mode === 'rect' && rectStart) { const x0 = Math.min(rectStart.x, hover.x), y0 = Math.min(rectStart.y, hover.y); c.strokeRect(x0 * T, y0 * T, (Math.abs(hover.x - rectStart.x) + 1) * T, (Math.abs(hover.y - rectStart.y) + 1) * T); }
@@ -137,11 +137,13 @@
     }
   }
   function stats() {
-    let s = 0, w = 0, h = 0; for (const r of rows) for (const ch of r) { if (ch === 'S') s++; if (ch === 'W') w++; if (ch === 'H') h++; }
-    let html = '<p class="stat">Startů <b>' + s + '</b> · beden <b>' + w + '</b> · lékárniček <b>' + h + '</b> · velikost <b>' + map.w + '×' + map.h + '</b></p>';
+    let s = 0, wt = 0; for (const r of rows) for (const ch of r) { if (ch === 'S') s++; if (ch === '~') wt++; }
+    const spots = new FS.Level(current()).spots.length;
+    let html = '<p class="stat">Startů <b>' + s + '</b> · míst pro bedny <b>' + spots + '</b> · velikost <b>' + map.w + '×' + map.h + '</b></p>';
     if (s < 2) html += '<p class="warn">Přidej aspoň 2 starty (S).</p>';
     else if (s < 6) html += '<p class="warn">Pro víc hráčů doporučuju aspoň 6 startů.</p>';
-    if (!w) html += '<p class="warn">Bez beden se zbraněmi je hra chudší.</p>';
+    const ar = map.w / map.h;
+    if (ar > 2.2 || ar < 1.4) html += '<p class="warn">Mapa se ve hře zmenší celá na obrazovku. Nejlépe vypadá poměr jako 48×27 nebo 40×22.</p>';
     $('stats').innerHTML = html;
   }
 
@@ -183,7 +185,7 @@
   let start = null;
   try { start = JSON.parse(localStorage.getItem('prestrelka-test') || 'null'); } catch (e) {}
   if (start && location.hash === '#posledni') load(start, false);
-  else load(blank(48, 24), false);
+  else load(blank(48, 27), false);
 
   FS._editor = { get rows() { return rows; }, get map() { return map; }, save, current, load };
 })(window.FS);

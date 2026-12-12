@@ -11,7 +11,7 @@ h1 b{color:var(--acc);font-weight:400}
 header nav{display:flex;gap:16px;font-size:14px}
 
 #wrap{max-width:1240px;margin:0 auto;padding:0 16px}
-#stage{position:relative;width:min(100%,calc((100vh - 120px) * 1.818));margin:0 auto;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 0 0 2px var(--line)}
+#stage{position:relative;width:min(100%,calc((100vh - 120px) * var(--ar,1.818)));margin:0 auto;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 0 0 2px var(--line)}
 #cv{display:block;width:100%;height:auto;cursor:none;outline:none}
 
 /* menu */
@@ -42,7 +42,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .kr button.wait{border-color:var(--gold);color:var(--gold)}
 
 /* obchod */
-#shop{position:absolute;right:12px;top:56px;width:min(340px,calc(100% - 24px));background:rgba(28,19,40,.95);border:2px solid var(--gold);border-radius:12px;padding:12px}
+#shop{position:absolute;right:12px;top:56px;max-height:calc(100% - 70px);overflow:auto;width:min(340px,calc(100% - 24px));background:rgba(28,19,40,.95);border:2px solid var(--gold);border-radius:12px;padding:12px}
 #shop header{padding:0 0 8px;display:flex;justify-content:space-between;align-items:center}
 #shop h2{font:12px/1.4 'Press Start 2P',monospace;margin:0;color:var(--gold)}
 #shopMoney{font-weight:800;color:var(--gold);font-size:18px}
@@ -52,6 +52,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 #shopList button:hover:not(:disabled){border-color:var(--gold)}
 #shopList button:disabled{opacity:.45;cursor:not-allowed}
 #shopList button.own{border-color:var(--sup);opacity:.8}
+#shopList button.back{grid-template-columns:26px minmax(0,1fr);min-height:40px;background:#2d2040}
 #shopList kbd{font:11px 'Press Start 2P',monospace;color:var(--gold)}
 #shopList small{display:block;color:var(--mut);font-size:12px;line-height:1.3}
 .sn{font-weight:600;font-size:14px}
