@@ -35,6 +35,8 @@ input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible{ou
 .row button:disabled{opacity:.5;cursor:wait}
 .note{font-size:13px;color:var(--mut);margin:8px 0 0}
 #st{color:var(--gold);min-height:1.2em}
+#diag{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;background:#160f1f;border:2px solid var(--line);border-radius:8px;padding:10px;margin:10px 0 0;color:var(--ink)}
+#diag[hidden]{display:none}
 hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 #keys{margin-top:10px}
 .kr{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:6px;align-items:center;padding:3px 0;font-size:14px}

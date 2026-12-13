@@ -713,6 +713,8 @@
   addEventListener('storage', e => { if (e.key === 'prestrelka-maps') fillMaps(); });
   const mv = $('mv'), sv = $('sv'); mv.value = Math.round(AU.mv * 100); sv.value = Math.round(AU.sv * 100);
   mv.addEventListener('input', () => AU.setMusic(mv.value / 100)); sv.addEventListener('input', () => { AU.setSfx(sv.value / 100); AU.sfx('pickup'); });
+  const diagEl = $('diag');
+  $('bDiag').addEventListener('click', async e => { e.target.disabled = true; diagEl.hidden = false; await FS.Net.diagnose(t => { diagEl.textContent = t; }); e.target.disabled = false; });
   const bKeys = $('bKeys'), keysBox = $('keys');
   I.mount($('keyRows'), $('helpKeys'));
   bKeys.addEventListener('click', () => { keysBox.hidden = !keysBox.hidden; bKeys.setAttribute('aria-expanded', !keysBox.hidden); });

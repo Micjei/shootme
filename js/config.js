@@ -73,6 +73,18 @@ window.FS = window.FS || {};
     { id: 'shield', n: 'Štít na 3 s', col: '#f2f2f2' }
   ];
 
+  // Servery pro navázání spojení online (WebRTC).
+  // STUN stačí, když obě sítě dovolí přímé spojení. Na přísnějších sítích (škola, koleje, některé routery)
+  // je potřeba TURN server, který spojení přepošle. Zdarma ho dostaneš po registraci třeba na
+  // expressturn.com nebo metered.ca (Open Relay). Jméno a heslo z jejich stránky doplň do TURN níže.
+  FS.TURN = [
+    // { urls: ['turn:SERVER:3478?transport=udp', 'turn:SERVER:3478?transport=tcp', 'turns:SERVER:443?transport=tcp'], username: 'JMENO', credential: 'HESLO' }
+  ];
+  FS.ICE_SERVERS = [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    { urls: 'stun:stun.cloudflare.com:3478' }
+  ].concat(FS.TURN);
+
   FS.ECON = { start: 800, drop: 300, win: 1200, lose: 700, max: 12000, dropLife: 25 };
   FS.BUY_TIME = 12;     // sekund nákupu na začátku kola
   FS.END_TIME = 5;      // sekund mezi koly

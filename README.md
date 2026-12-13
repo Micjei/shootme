@@ -109,5 +109,31 @@ Novou verzi nahraješ stejně: přetáhneš změněné soubory a dáš Commit.
 
 ### Když se online nejde připojit
 
-- Hru otevírej z adresy na GitHub Pages, ne jako soubor z disku.
-- Přísná školní nebo firemní síť může přímé spojení zablokovat. Zkus domácí Wi-Fi.
+V menu je tlačítko **Test připojení**. Ať ho zmáčkne každý z vás a podle výsledku:
+
+- **Síťová knihovna se nenačetla:** vypni blokovač reklam pro tuhle stránku a hru otevři z GitHub Pages, ne jako soubor.
+- **Signalizační server není dosažitelný:** síť nebo blokovač blokuje `0.peerjs.com`. Zkus jinou síť nebo prohlížeč.
+- **STUN nefunguje:** síť blokuje přímé spojení. Pomůže jiná síť (třeba data z mobilu) nebo TURN server.
+
+Hlášky ve hře:
+- **„Hostitel neodpovídá“** nebo **„počítače se nedokázaly propojit napřímo“:** našli jste se, ale síť nepustí
+  přímé spojení. Pomůže TURN server.
+
+Na stejné Wi-Fi být nemusíte. Když ale sedíte vedle sebe, stejná Wi-Fi je nejjistější způsob, jak spojení vyzkoušet.
+
+### TURN server (spojení přes přísné sítě)
+
+1. Zaregistruj se zdarma na https://www.expressturn.com nebo https://www.metered.ca (Open Relay).
+2. V jejich přehledu najdeš adresu serveru, jméno a heslo.
+3. Otevři `js/config.js` a doplň je do `FS.TURN`, třeba:
+
+```js
+FS.TURN = [
+  { urls: ['turn:relay1.expressturn.com:3478?transport=udp', 'turn:relay1.expressturn.com:3478?transport=tcp', 'turns:relay1.expressturn.com:443?transport=tcp'],
+    username: 'TVOJE_JMENO', credential: 'TVOJE_HESLO' }
+];
+```
+
+4. Commitni a pushni. Test připojení pak ukáže „TURN server funguje“.
+
+Jméno a heslo bude vidět v kódu stránky. U bezplatného účtu na hraní s kamarády to nevadí.
