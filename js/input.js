@@ -10,6 +10,7 @@
     ['fire', 'Střelba', ['KeyL', '']],
     ['swap', 'Přepnout zbraň', ['KeyQ', '']],
     ['nade', 'Hodit granát', ['KeyG', '']],
+    ['ready', 'Připraven', ['KeyR', '']],
     ['shop', 'Obchod (při nákupu)', ['KeyB', '']],
     ['scores', 'Tabulka skóre', ['Tab', '']]
   ];

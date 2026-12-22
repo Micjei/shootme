@@ -13,7 +13,8 @@ Hra má kola s nákupem zbraní, šest map, editor map a vlastní hudbu.
 | `js/config.js` | nastavení: zbraně, obchod a kategorie, vylepšení z beden, peníze, vzhled map |
 | `js/engine.js` | mapa, fyzika, kolize, kreslení dlaždic |
 | `js/maps.js` | vestavěné mapy a ukládání vlastních map |
-| `js/game.js` | samotná hra: kola, obchod, boti, kreslení, menu |
+| `js/game.js` | samotná hra: lobby, průběh kola, obchod, boti, kreslení |
+| `js/figures.js` | postavy a jejich vzhledy (voják, ninja, kovboj, robot, pirát, astronaut) |
 | `js/net.js` | online hra (přímé spojení přes WebRTC) |
 | `js/audio.js` | hudba a zvuky (vše se generuje v prohlížeči, žádné soubory) |
 | `js/input.js` | klávesy a jejich přenastavení |
@@ -23,16 +24,31 @@ Hra má kola s nákupem zbraní, šest map, editor map a vlastní hudbu.
 
 ## Jak hrát
 
-- **S boty:** otevři `index.html` (stačí dvojklik), vyber mapu a klikni **Hrát s boty**.
-- **Online:** hra musí běžet z internetu, třeba z GitHub Pages (níže). Všichni zadají stejný kód místnosti.
-  Kdo klikne první, je hostitel: hraje se na jeho mapě a s jeho nastavením a ostatním se mapa pošle sama.
-  Když hostitel odejde, hra se přepojí na dalšího hráče.
+Hra začíná v **lobby**:
+- **Hráči:** klikni na hráče a uprav mu jméno, barvu a vzhled postavy. U botů nastavíš i úroveň (Lehký, Střední, Těžký)
+  a můžeš je odebrat. Tlačítkem **+ Přidat bota** přidáš dalšího, nejvýš 8 hráčů celkem.
+- **Mapa a pravidla:** vybereš mapu, jestli se mají mapy střídat, a kolik vyhraných kol je potřeba na výhru zápasu.
+- **S boty:** klikni **Spustit zápas**.
+- **Online:** napiš kód místnosti a dej **Hrát online**. Kdo přijde první, je hostitel: nastavuje mapu, pravidla a boty.
+  Ostatní si upraví svou postavu a dají **Jsem připraven** (nebo R). Hostitel spustí zápas, až jsou všichni připravení.
+  Hra musí běžet z internetu, třeba z GitHub Pages (níže).
 
-### Kola a obchod
+### Průběh kola
 
-1. **Nákup (12 s):** otevře se obchod (klávesa B). Vybíráš čísly nebo myší, 0 nebo Backspace jde zpět.
-2. **Boj:** dokud někdo nedosáhne limitu zabití nebo nevyprší čas.
-3. **Konec kola (5 s):** vítěz dostane $1200, ostatní $700.
+1. **Připravte se:** nikdo se nehýbe, dokud všichni nestisknou **R**. Boti potvrzují sami (po 40 s se začne automaticky).
+2. **Nákup (15 s):** nakupuješ. Když všichni stisknou znovu **R**, kolo začne dřív.
+3. **Boj:** každý má **jeden život**. Kdo umře, sleduje ostatní. Kolo vyhraje poslední přeživší (po 2:30 je remíza).
+4. **Konec kola:** tabulka výher, za 5 s začne další kolo.
+
+Zápas vyhraje, kdo první získá nastavený počet vyhraných kol. Pak se všichni vrátí do lobby.
+
+Nahoře je jen tenký pruh s hráči: barva, jméno, vyhraná kola (žluté tečky) a v boji malý pruh životů.
+Mrtví jsou šedí a přeškrtnutí.
+
+### Obchod a peníze
+
+Obchod se otevře při nákupu (klávesa B ho zavře/otevře). Číslem vybereš kategorii, dalším číslem zboží, 0 nebo Backspace jde zpět.
+Vítěz kola dostane $1200, ostatní $700.
 
 **Peníze za zabití nedostaneš hned.** Ze zabitého vypadne měšec s $300 a musíš ho sebrat. Může ti ho vyfouknout
 i někdo jiný a po 25 sekundách zmizí.
@@ -74,6 +90,7 @@ Ve vodě se plave: drž skok a stoupáš, u hladiny vyskočíš ven. Láva a bod
 | L | střelba |
 | Q | přepnout zbraň (koupená ↔ pistole) |
 | G | hodit granát |
+| R | připraven |
 | B | obchod |
 | Tab | tabulka skóre |
 | Esc | zpět do menu |

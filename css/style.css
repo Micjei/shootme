@@ -1,68 +1,126 @@
-:root{color-scheme:dark;--bg:#160f1f;--ink:#f3e9ff;--acc:#ff5a3c;--sup:#3ad6c4;--gold:#ffd23f;--mut:#b3a6c6;--card:#241833;--line:#3b2a52}
+:root{color-scheme:dark;--bg:#160f1f;--ink:#f3e9ff;--acc:#ff5a3c;--sup:#3ad6c4;--gold:#ffd23f;--mut:#b3a6c6;--card:#241833;--card2:#1d1329;--line:#3b2a52;--ok:#1f4a3a;--okt:#7ff0b0}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit}
 a{color:var(--sup)}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--sup);outline-offset:2px}
+.muted{color:var(--mut)}.small{font-size:13px}.gold{color:var(--gold)}
 
-header{max-width:1240px;margin:0 auto;padding:14px 16px 10px;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;justify-content:space-between}
-h1{font:18px/1.4 'Press Start 2P',monospace;margin:0}
+/* společné (i editor) */
+header{max-width:1360px;margin:0 auto;padding:14px 16px 10px;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;justify-content:space-between}
+h1{font:20px/1.4 'Press Start 2P',monospace;margin:0}
 h1 b{color:var(--acc);font-weight:400}
 header nav{display:flex;gap:16px;font-size:14px}
-
-#wrap{max-width:1240px;margin:0 auto;padding:0 16px}
-#stage{position:relative;width:min(100%,calc((100vh - 120px) * var(--ar,1.818)));margin:0 auto;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 0 0 2px var(--line)}
-#cv{display:block;width:100%;height:auto;cursor:none;outline:none}
-
-/* menu */
-#menu{position:absolute;inset:0;display:grid;place-items:center;background:rgba(22,15,31,.72);padding:12px;overflow:auto}
-#menu[hidden],#shop[hidden],#keys[hidden]{display:none}
-.card{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:16px 18px;width:min(640px,100%);max-height:100%;overflow:auto}
-.card h2{font:13px/1.5 'Press Start 2P',monospace;margin:0 0 10px;color:var(--sup)}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:4px 16px}
 label{display:block;font-size:13px;color:var(--mut);margin-bottom:8px}
-input[type=text],select{display:block;width:100%;margin-top:3px;padding:8px 10px;font-size:16px;border-radius:8px;border:2px solid var(--line);background:#160f1f;color:var(--ink)}
-label.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;min-height:40px}
-label.chk input{width:20px;height:20px}
+input[type=text],select{display:block;width:100%;margin-top:3px;padding:9px 11px;font-size:16px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 input[type=range]{width:100%}
-input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--sup);outline-offset:2px}
-.sw{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
-.sw button{width:32px;height:32px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
-.sw button[aria-pressed=true]{border-color:#fff}
-.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
-.row button,.btn{flex:1 1 150px;min-height:44px;border:0;border-radius:9px;font-weight:800;cursor:pointer;background:var(--acc);color:#1a0d08;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:0 14px}
-.row button.sec,.btn.sec{background:#3b2a52;color:var(--ink)}
-.row button:disabled{opacity:.5;cursor:wait}
+label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;min-height:44px;margin:6px 0 0}
+label.chk input{width:20px;height:20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.row button,.btn{flex:0 1 auto;min-height:44px;border:0;border-radius:10px;font-weight:800;cursor:pointer;background:var(--acc);color:#1a0d08;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:0 16px}
+.row button.sec,.btn.sec{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btn:disabled,.row button:disabled{background:var(--line);color:#8a7aa0;cursor:not-allowed}
 .note{font-size:13px;color:var(--mut);margin:8px 0 0}
-#st{color:var(--gold);min-height:1.2em}
-#diag{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;background:#160f1f;border:2px solid var(--line);border-radius:8px;padding:10px;margin:10px 0 0;color:var(--ink)}
-#diag[hidden]{display:none}
 hr{border:0;border-top:1px solid var(--line);margin:12px 0}
-#keys{margin-top:10px}
 .kr{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:6px;align-items:center;padding:3px 0;font-size:14px}
-.kr button{min-height:36px;border-radius:7px;border:2px solid var(--line);background:#160f1f;color:var(--ink);cursor:pointer;font-weight:600;font-size:13px}
+.kr button{min-height:36px;border-radius:7px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600;font-size:13px}
 .kr button.wait{border-color:var(--gold);color:var(--gold)}
+#diag{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:10px;margin:10px 0 0}
 
-/* obchod */
-#shop{position:absolute;right:12px;top:56px;max-height:calc(100% - 70px);overflow:auto;width:min(340px,calc(100% - 24px));background:rgba(28,19,40,.95);border:2px solid var(--gold);border-radius:12px;padding:12px}
-#shop header{padding:0 0 8px;display:flex;justify-content:space-between;align-items:center}
-#shop h2{font:12px/1.4 'Press Start 2P',monospace;margin:0;color:var(--gold)}
-#shopMoney{font-weight:800;color:var(--gold);font-size:18px}
-#shopTime{color:var(--mut);font-size:13px}
-#shopList{display:grid;gap:6px}
-#shopList button{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:7px 10px;border-radius:8px;border:2px solid var(--line);background:#160f1f;color:var(--ink);cursor:pointer;min-height:48px}
+/* lobby */
+#lobby{max-width:1360px;margin:0 auto;padding:20px 24px 0}
+.lb-head{padding:0 0 6px}
+.lb-room{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.lb-code{margin:0;min-width:200px}
+.chip-code{font:16px 'Press Start 2P',monospace;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:12px 16px}
+.chip-role{font-size:13px;font-weight:800;color:#160f1f;background:var(--gold);border-radius:999px;padding:6px 12px}
+.st{color:var(--gold);min-height:1.4em;margin:4px 0 10px}
+.lb-main{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px}
+.panel h2{font:14px/1.5 'Press Start 2P',monospace;color:var(--sup);margin:0 0 12px;font-weight:400}
+.panel-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 14px;margin-bottom:12px}
+.panel-head h2{margin:0}
+.lb-players{flex:999 1 560px;display:flex;flex-direction:column;gap:12px}
+.lb-side{flex:1 1 380px;display:flex;flex-direction:column;gap:22px}
+#players{display:flex;flex-direction:column;gap:12px}
+.pl{background:var(--card2);border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.pl.open{background:#2d2040;border-color:var(--gold)}
+.pl-row{width:100%;display:grid;grid-template-columns:60px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:8px 16px;background:transparent;border:0;color:var(--ink);text-align:left;cursor:pointer}
+.pl-row:disabled{cursor:default}
+.fig{display:flex;justify-content:center;align-items:flex-end;width:60px;height:64px;background:var(--bg);border-radius:10px;padding-bottom:2px}
+.fig canvas{image-rendering:pixelated;display:block}
+.pl-name{font-weight:700;font-size:17px;display:block}
+.pl-sub{font-size:13px;color:var(--mut)}
+.badge{font-size:13px;font-weight:700;border-radius:999px;padding:5px 12px;background:var(--line);color:#d8cce8;white-space:nowrap}
+.badge.ok{background:var(--ok);color:var(--okt)}
+.pl-edit{border-top:2px solid var(--line);padding:16px;display:flex;flex-wrap:wrap;gap:16px 26px;align-items:flex-end}
+.pl-edit label{flex:1 1 200px;margin:0}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut)}
+.fld.full{flex:1 1 100%}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
+.sw button[aria-pressed=true]{border-color:#fff}
+.looks{display:flex;flex-wrap:wrap;gap:8px}
+.looks button{display:flex;flex-direction:column;align-items:center;gap:4px;width:86px;padding:8px 4px 6px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer}
+.looks button[aria-pressed=true]{border-color:var(--gold);background:var(--line)}
+.looks canvas{image-rendering:pixelated}
+.seg{display:flex;gap:6px;margin:6px 0 4px}
+.seg button{flex:1;min-height:44px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sup);border-color:var(--sup);color:#0d2b28}
+.seg button:disabled{cursor:default}
+.addbot{min-height:52px;border-radius:12px;border:2px dashed #5a4478;background:transparent;color:var(--ink);font-weight:700;font-size:16px;cursor:pointer}
+.mapgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mapgrid button{padding:0;border-radius:10px;border:3px solid var(--line);background:var(--bg);overflow:hidden;color:var(--ink);text-align:left;cursor:pointer}
+.mapgrid button[aria-pressed=true]{border-color:var(--gold)}
+.mapgrid button:disabled{cursor:default}
+.mapgrid canvas{display:block;width:100%;height:auto}
+.mapgrid span{display:block;padding:5px 8px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.facts>div{background:var(--bg);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column}
+.facts>div b{font-size:18px}
+.facts .wide{grid-column:span 2}.facts .wide b{font-size:15px}
+.lb-foot{position:sticky;bottom:12px;margin:22px 0 12px;background:#1d1329;border:2px solid var(--line);border-radius:16px;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;justify-content:space-between;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.lb-foot b{font-size:17px}
+.btn.big{min-height:54px;padding:0 26px;font-size:17px}
+.btn.ready{background:var(--card);color:var(--ink);border:2px solid #5a4478}
+.btn.ready.on{background:var(--ok);color:var(--okt);border-color:#5ad65a}
+
+/* hra */
+#game{padding:12px 16px 0}
+#stage{position:relative;width:min(100%,calc((100vh - 60px) * var(--ar,1.818)));margin:0 auto;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 0 0 2px var(--line)}
+#cv{display:block;width:100%;height:auto;cursor:none;outline:none}
+.gamehint{text-align:center;margin:6px 0 0}
+#buyPanel{position:absolute;left:2%;top:9%;width:min(300px,26%);background:rgba(28,19,40,.94);border:2px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.buytime{font:30px 'Press Start 2P',monospace;color:var(--gold)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar div{height:8px;background:var(--gold);width:100%}
+#bBuyReady{min-height:50px}
+#bBuyReady.on{background:var(--ok);color:var(--okt)}
+#shop{position:absolute;right:2%;top:9%;width:min(640px,58%);max-height:86%;background:rgba(28,19,40,.96);border:2px solid var(--gold);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.shop-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:2px solid var(--line)}
+.shop-head h2{font:13px 'Press Start 2P',monospace;color:var(--gold);margin:0;font-weight:400}
+#shopMoney{font-size:22px;font-weight:800;color:var(--gold)}
+.shop-body{display:flex;min-height:0;overflow:auto}
+#shopCats{width:36%;border-right:2px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:3px}
+#shopCats button{display:flex;gap:10px;align-items:center;min-height:40px;padding:0 10px;border-radius:8px;border:0;background:transparent;color:var(--ink);text-align:left;font-size:15px;cursor:pointer}
+#shopCats button[aria-pressed=true]{background:var(--line);font-weight:800}
+#shopCats kbd,#shopList kbd{font:10px 'Press Start 2P',monospace;color:var(--gold)}
+.shop-items{flex:1;padding:10px;display:flex;flex-direction:column;gap:8px}
+#shopList{display:flex;flex-direction:column;gap:8px}
+#shopList button{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:58px;padding:6px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-align:left;cursor:pointer}
 #shopList button:hover:not(:disabled){border-color:var(--gold)}
-#shopList button:disabled{opacity:.45;cursor:not-allowed}
-#shopList button.own{border-color:var(--sup);opacity:.8}
-#shopList button.back{grid-template-columns:26px minmax(0,1fr);min-height:40px;background:#2d2040}
-#shopList kbd{font:11px 'Press Start 2P',monospace;color:var(--gold)}
-#shopList small{display:block;color:var(--mut);font-size:12px;line-height:1.3}
-.sn{font-weight:600;font-size:14px}
-.sp{font-weight:800;color:var(--gold)}
-#shopClose{margin-top:8px;width:100%;min-height:38px;border-radius:8px;border:0;background:#3b2a52;color:var(--ink);cursor:pointer}
+#shopList button.own{border-color:var(--sup)}
+#shopList button:disabled{cursor:not-allowed}
+#shopList .sn{font-weight:700;font-size:15px;display:block}
+#shopList small{display:block;font-size:12px;color:var(--mut)}
+#shopList small.poor{color:#ff9b8a}
+#shopList .sp{font-weight:800;color:var(--gold)}
+#shopList .sp.poor{color:#a99bbd}
+.shop-foot{margin-top:auto}
 
 /* nápověda */
-.help{max-width:1240px;margin:0 auto;padding:18px 16px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 32px}
+.help{max-width:1360px;margin:0 auto;padding:18px 24px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 32px}
 .help h3{font:12px/1.6 'Press Start 2P',monospace;margin:0 0 8px;color:var(--sup)}
 .help ul{margin:0;padding:0;list-style:none}
 .help li{padding:5px 0;border-bottom:1px solid var(--line);font-size:15px;display:flex;gap:10px}
