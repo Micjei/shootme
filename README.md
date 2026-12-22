@@ -28,17 +28,22 @@ Hra začíná v **lobby**:
 - **Hráči:** klikni na hráče a uprav mu jméno, barvu a vzhled postavy. U botů nastavíš i úroveň (Lehký, Střední, Těžký)
   a můžeš je odebrat. Tlačítkem **+ Přidat bota** přidáš dalšího, nejvýš 8 hráčů celkem.
 - **Mapa a pravidla:** vybereš mapu, jestli se mají mapy střídat, a kolik vyhraných kol je potřeba na výhru zápasu.
-- **S boty:** klikni **Spustit zápas**.
+- **Dva hráči na jednom počítači:** tlačítko **+ Druhý hráč na tomto počítači**. Hráč 1 hraje na WASD + K/M/L,
+  hráč 2 na šipkách + `.` `,` `/`. Každý má ve hře svůj obchod a svůj panel se životy.
+- **Připraven:** každý člověk se potvrdí sám (tlačítkem, kliknutím na štítek nebo klávesou: hráč 1 **R**, hráč 2 **Enter**).
+  **Spustit zápas** jde, až jsou připravení všichni lidé.
 - **Online:** napiš kód místnosti a dej **Hrát online**. Kdo přijde první, je hostitel: nastavuje mapu, pravidla a boty.
-  Ostatní si upraví svou postavu a dají **Jsem připraven** (nebo R). Hostitel spustí zápas, až jsou všichni připravení.
+  Hostitel spustí zápas, až jsou všichni připravení.
+- **Nastavení** (vpravo nahoře): hlasitost, přenastavení kláves pro oba hráče, přehled ovládání, test připojení.
+- **Celá obrazovka:** tlačítko vpravo nahoře nebo dole pod hrou.
   Hra musí běžet z internetu, třeba z GitHub Pages (níže).
 
 ### Průběh kola
 
-1. **Připravte se:** nikdo se nehýbe, dokud všichni nestisknou **R**. Boti potvrzují sami (po 40 s se začne automaticky).
-2. **Nákup (15 s):** nakupuješ. Když všichni stisknou znovu **R**, kolo začne dřív.
+1. **Připravte se:** nikdo se nehýbe, dokud všichni nestisknou **Připraven** (R / Enter). Boti potvrzují sami (po 40 s se začne automaticky).
+2. **Nákup (15 s):** nakupuješ. Když se všichni znovu potvrdí, kolo začne dřív.
 3. **Boj:** každý má **jeden život**. Kdo umře, sleduje ostatní. Kolo vyhraje poslední přeživší (po 2:30 je remíza).
-4. **Konec kola:** tabulka výher, za 5 s začne další kolo.
+4. **Konec kola:** nahoře se ukáže malý pruh s vítězem a hra zůstane vidět. Za 5 s začne další kolo, celou tabulku ukáže Tab.
 
 Zápas vyhraje, kdo první získá nastavený počet vyhraných kol. Pak se všichni vrátí do lobby.
 
@@ -79,22 +84,23 @@ Sopka (ostrovy nad lávou) a Přístav (sklad, jeřáb, loď a moře). Celá map
 
 Ve vodě se plave: drž skok a stoupáš, u hladiny vyskočíš ven. Láva a bodáky zabíjí, kaktusy ubírají 20 životů.
 
-### Výchozí ovládání (dá se změnit v menu → Nastavit ovládání)
+### Výchozí ovládání (změníš v Nastavení)
 
-| Klávesa | Akce |
-|---|---|
-| A / D, šipky | pohyb |
-| W, mezerník | skok |
-| S, ↓ | seskočit z plošiny |
-| K / M | mířit nahoru / dolů |
-| L | střelba |
-| Q | přepnout zbraň (koupená ↔ pistole) |
-| G | hodit granát |
-| R | připraven |
-| B | obchod |
-| Tab | tabulka skóre |
-| Esc | zpět do menu |
+| Akce | Hráč 1 | Hráč 2 |
+|---|---|---|
+| pohyb | A / D | ← / → |
+| skok | W, mezerník | ↑ |
+| seskočit z plošiny | S | ↓ |
+| mířit nahoru / dolů | K / M | `.` / `,` |
+| střelba (v obchodě koupit) | L | `/` |
+| přepnout zbraň (v obchodě zpět) | Q | `;` |
+| granát | G | `'` |
+| připraven | R | Enter |
+| obchod | B | `\` |
+| tabulka skóre | Tab | — |
+| zpět do lobby | Esc | — |
 
+V obchodě hráč 1 vybírá čísly nebo myší, hráč 2 šipkami nahoru/dolů a střelbou.
 Myš jde použít taky.
 
 ## Editor map

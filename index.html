@@ -4,7 +4,7 @@
 <title>Přátelská přestřelka</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head><body>
 
 <!-- ============ LOBBY ============ -->
@@ -12,59 +12,44 @@
   <header class="lb-head">
     <h1>Přátelská <b>přestřelka</b></h1>
     <div class="lb-room" id="roomOff">
-      <label class="lb-code">Kód místnosti<input type="text" id="code" maxlength="20" autocomplete="off" placeholder="napiš kód"></label>
+      <input type="text" id="code" maxlength="20" autocomplete="off" placeholder="Kód místnosti" aria-label="Kód místnosti">
       <button id="bOn" class="btn">Hrát online</button>
     </div>
     <div class="lb-room" id="roomOn" hidden>
-      <span class="muted">Místnost</span>
+      <span class="muted small">Místnost</span>
       <span class="chip-code" id="roomCode"></span>
-      <button id="bCopy" class="btn sec">Kopírovat kód</button>
+      <button id="bCopy" class="btn sec">Kopírovat</button>
       <span class="chip-role" id="roomRole"></span>
       <button id="bLeave" class="btn sec">Odejít</button>
+    </div>
+    <div class="lb-tools">
+      <button id="bSettings" class="btn sec">Nastavení</button>
+      <a class="btn sec" href="editor.html">Editor map</a>
+      <button class="btn sec fsbtn" aria-label="Celá obrazovka">Celá obrazovka</button>
     </div>
   </header>
   <p id="st" class="st"></p>
 
   <div class="lb-main">
     <section class="panel lb-players">
-      <div class="panel-head"><h2 id="plTitle">Hráči</h2><span class="muted" id="plHint">Klikni na hráče a uprav ho. Boti jsou připravení vždycky.</span></div>
+      <div class="panel-head"><h2 id="plTitle">Hráči</h2><span class="muted small">Klikni na hráče a uprav ho. Připravenost přepneš kliknutím na štítek.</span></div>
       <div id="players"></div>
-      <button id="bAddBot" class="addbot">+ Přidat bota</button>
+      <div class="row addrow">
+        <button id="bAddBot" class="addbot">+ Přidat bota</button>
+        <button id="bAddLocal" class="addbot">+ Druhý hráč na tomto počítači</button>
+      </div>
     </section>
 
     <aside class="lb-side">
       <section class="panel">
-        <h2>Mapa</h2>
+        <div class="panel-head"><h2>Mapa</h2><label class="chk"><input type="checkbox" id="chkRot"> Střídat po kole</label></div>
         <div id="mapGrid" class="mapgrid"></div>
-        <label class="chk"><input type="checkbox" id="chkRot"> Střídat mapy po každém kole</label>
       </section>
       <section class="panel">
         <h2>Pravidla</h2>
         <div class="muted small">Zápas vyhraje, kdo první získá</div>
         <div class="seg" id="winsSeg"></div>
-        <div class="facts">
-          <div><span class="muted small">Nákup</span><b>15 s</b></div>
-          <div><span class="muted small">Startovní peníze</span><b class="gold">$800</b></div>
-          <div class="wide"><span class="muted small">Životy</span><b>Jeden na kolo. Kdo umře, sleduje ostatní, dokud nezůstane jen jeden.</b></div>
-        </div>
-      </section>
-      <section class="panel">
-        <h2>Nastavení</h2>
-        <div class="facts">
-          <label class="small muted">Hudba<input type="range" id="mv" min="0" max="100"></label>
-          <label class="small muted">Zvuky<input type="range" id="sv" min="0" max="100"></label>
-        </div>
-        <div class="row">
-          <button id="bKeys" class="btn sec" aria-expanded="false">Nastavit ovládání</button>
-          <button id="bDiag" class="btn sec">Test připojení</button>
-          <a class="btn sec" href="editor.html">Editor map</a>
-        </div>
-        <div id="keys" hidden>
-          <p class="small muted">Klikni na klávesu a stiskni novou. Esc zruší, Backspace slot vymaže.</p>
-          <div id="keyRows"></div>
-          <div class="row"><button id="bKeyReset" class="btn sec">Obnovit výchozí</button></div>
-        </div>
-        <pre id="diag" hidden></pre>
+        <p class="small muted rules">Nákup 15 s · start $800 · jeden život na kolo, kolo vyhraje poslední přeživší.</p>
       </section>
     </aside>
   </div>
@@ -78,47 +63,53 @@
   </footer>
 </section>
 
+<!-- ============ NASTAVENÍ ============ -->
+<div id="settings" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="modal-card">
+    <div class="modal-head"><h2 id="setTitle">Nastavení</h2><button id="bSetClose" class="btn sec">Zavřít (Esc)</button></div>
+    <div class="modal-body">
+      <section>
+        <h3>Zvuk</h3>
+        <div class="facts">
+          <label class="small muted">Hudba<input type="range" id="mv" min="0" max="100"></label>
+          <label class="small muted">Zvuky<input type="range" id="sv" min="0" max="100"></label>
+        </div>
+        <h3>Ovládání</h3>
+        <p class="small muted">Vyber hráče, klikni na klávesu a stiskni novou. Esc zruší, Backspace slot vymaže. Myš ovládá hráče 1.</p>
+        <div class="seg" id="keyTabs"></div>
+        <div id="keyRows"></div>
+        <div class="row"><button id="bKeyReset" class="btn sec">Obnovit výchozí pro tohoto hráče</button></div>
+      </section>
+      <section>
+        <h3>Přehled kláves</h3>
+        <table class="keytable" id="helpKeys"></table>
+        <h3>Jak se hraje</h3>
+        <p class="small"><b>Připravte se:</b> nikdo se nehýbe, dokud všichni nestisknou Připraven. Boti potvrzují sami.</p>
+        <p class="small"><b>Nákup 15 s:</b> obchod ovládáš čísly nebo myší, druhý hráč šipkami a klávesou střelby. Když jsou všichni připravení, kolo začne dřív.</p>
+        <p class="small"><b>Boj:</b> jeden život na kolo, vyhraje poslední přeživší. Ze zabitého vypadne měšec s $300.</p>
+        <h3>Připojení</h3>
+        <div class="row"><button id="bDiag" class="btn sec">Test připojení</button></div>
+        <pre id="diag" hidden></pre>
+      </section>
+    </div>
+  </div>
+</div>
+
 <!-- ============ HRA ============ -->
 <section id="game" hidden>
   <div id="stage">
     <canvas id="cv" width="960" height="528" aria-label="Herní plocha"></canvas>
-    <div id="buyPanel" hidden>
-      <div class="muted small">Nákup končí za</div>
-      <div id="buyTime" class="buytime">0:15</div>
-      <div class="bar"><div id="buyBar"></div></div>
-      <div class="small">Kolo začne dřív, jakmile budou všichni připravení.</div>
-      <button id="bBuyReady" class="btn">Připraven (R)</button>
-    </div>
-    <div id="shop" hidden role="dialog" aria-label="Obchod">
-      <div class="shop-head"><h2>Obchod</h2><span id="shopMoney">$0</span></div>
-      <div class="shop-body">
-        <nav id="shopCats"></nav>
-        <div class="shop-items"><div id="shopDesc" class="muted small"></div><div id="shopList"></div>
-          <div class="muted small shop-foot"><span id="shopOwn"></span> · Čísla vybírají, 0 zpět, B zavře</div></div>
-      </div>
-    </div>
+    <div id="shops"></div>
   </div>
-  <p class="gamehint muted small">Esc: zpět do lobby · Tab: skóre</p>
+  <p class="gamehint muted small">Esc: zpět do lobby · Tab: skóre · <button class="linkbtn fsbtn">Celá obrazovka</button></p>
 </section>
 
-<section class="help" id="help">
-  <div><h3>Ovládání</h3><ul id="helpKeys"></ul><p>Myš jde použít taky: míření a levé tlačítko střílí. Ve vodě plaveš klávesou pro skok.</p></div>
-  <div><h3>Průběh kola</h3>
-    <p><b>Připravte se:</b> nikdo se nehýbe, dokud všichni nestisknou R. Boti potvrzují sami.</p>
-    <p><b>Nákup 15 s:</b> kupuješ zbraně a výbavu. Když všichni stisknou R, kolo začne dřív.</p>
-    <p><b>Boj:</b> každý má jeden život. Kolo vyhraje poslední přeživší. Ze zabitého vypadne měšec s $300, musíš ho sebrat.</p>
-    <p>Zápas vyhraje, kdo první získá nastavený počet vyhraných kol.</p></div>
-  <div><h3>Mapy a online</h3>
-    <p>Šest map a vlastní mapy z <a href="editor.html">editoru</a>. Online: zadej kód místnosti, kdo přijde první, je hostitel a nastavuje zápas.</p>
-    <p>Když se nejde připojit, zkuste v lobby Test připojení.</p></div>
-</section>
-
-<script src="js/config.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/maps.js"></script>
-<script src="js/figures.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/input.js"></script>
-<script src="js/net.js"></script>
-<script src="js/game.js"></script>
+<script src="js/config.js?v=7"></script>
+<script src="js/engine.js?v=7"></script>
+<script src="js/maps.js?v=7"></script>
+<script src="js/figures.js?v=7"></script>
+<script src="js/audio.js?v=7"></script>
+<script src="js/input.js?v=7"></script>
+<script src="js/net.js?v=7"></script>
+<script src="js/game.js?v=7"></script>
 </body></html>

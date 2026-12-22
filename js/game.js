@@ -25,7 +25,7 @@
   let items = [], itemSeq = 0, itemTimer = 0, drops = [], dropSeq = 0;
   const hiddenItems = new Map();
   const mouse = { x: 480, y: 264, down: false };
-  let kbAim = false, shopOpen = false, shopCat = 0, shopStage = 'cat', testMap = null;
+  let kbAim = false, testMap = null, lobbyReady2 = false;
   let lobbyReady = false, openId = null, lobbyPeers = [], hostL = null;
 
   // nastavení hráče a zápasu (pamatuje si je prohlížeč)
@@ -255,7 +255,7 @@
     else if (id === 'harmor') { p.armorMax = 100; p.armor = 100; }
     else if (id === 'nades') { p.nadeBuy = Math.min(4, p.nadeBuy + 2); p.nades = p.nadeBuy; }
     else if (id === 'boots') p.boots = true;
-    if (p === me) { AU.sfx('buy'); renderShop(true); }
+    if (!p.bot) { AU.sfx('buy'); renderShops(true); }
     return true;
   }
   function botBuy(b) {
@@ -269,53 +269,89 @@
     if (b.money > 800 && Math.random() < .5) buy(b, 'deagle');
     if (b.money > 500 && Math.random() < .3) buy(b, 'boots');
   }
-  const shopEl = $('shop'), shopList = $('shopList'), shopCats = $('shopCats'), shopMoney = $('shopMoney'), shopDesc = $('shopDesc'), shopOwn = $('shopOwn');
-  let shopKey = '';
-  shopCats.addEventListener('click', e => { const b = e.target.closest('button[data-c]'); if (b) { shopCat = +b.dataset.c; shopStage = 'item'; renderShop(true); } });
-  shopList.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b && me) buy(me, b.dataset.i); });
-  function setShop(open) { shopOpen = open && !!match && match.ph === 'buy' && !!me && me.alive; shopEl.hidden = !shopOpen; if (shopOpen) { shopStage = 'cat'; renderShop(true); } }
-  function renderShop(force) {
-    if (!shopOpen || !me) return;
-    shopMoney.textContent = '$' + me.money;
-    const key = shopCat + shopStage + '|' + me.money + '|' + [me.bought, me.secBought, me.armorMax, me.nadeBuy, me.boots].join(',');
-    if (!force && key === shopKey) return; shopKey = key;
-    shopCats.innerHTML = FS.SHOP_CATS.map((cat, i) => '<button type="button" data-c="' + i + '" aria-pressed="' + (i === shopCat) + '"><kbd>' + (i + 1) + '</kbd>' + esc(cat.n) + '</button>').join('');
-    const cat = FS.SHOP_CATS[shopCat];
-    shopDesc.textContent = shopStage === 'cat' ? 'Vyber kategorii číslem 1–7' : cat.d;
-    shopList.innerHTML = cat.items.map((id, i) => {
-      const inf = FS.itemInfo(id), own = owned(me, id), poor = !own && me.money < inf.price;
-      return '<button type="button" data-i="' + id + '"' + (canBuy(me, id) ? '' : ' disabled') + (own ? ' class="own"' : '') + '><kbd>' + (shopStage === 'item' ? i + 1 : '') + '</kbd><span><span class="sn">' + esc(inf.n) + '</span><small' + (poor ? ' class="poor"' : '') + '>' + esc(own ? 'Už máš' : (inf.d || '') + (poor ? ' · chybí $' + (inf.price - me.money) : '')) + '</small></span><span class="sp' + (poor ? ' poor' : '') + '">$' + inf.price + '</span></button>';
+  const shopsEl = $('shops');
+  const humansLocal = () => locals.filter(p => !p.bot);
+  function openShops() { for (const p of humansLocal()) p.sh = { open: p.alive, cat: 0, stage: 'cat', idx: 0 }; renderShops(true); }
+  function closeShops() { for (const p of locals) if (p.sh) p.sh.open = false; shopsEl.innerHTML = ''; shopsEl.dataset.key = ''; }
+  function shopOpenFor(p) { return !!(p && p.sh && p.sh.open && match && match.ph === 'buy' && p.alive); }
+  function anyShopOpen() { return humansLocal().some(shopOpenFor); }
+  function renderShops(force) {
+    if (mode !== 'play' || !match || match.ph !== 'buy') { if (shopsEl.innerHTML) closeShops(); return; }
+    const hs = humansLocal(), dual = hs.length > 1;
+    const html = hs.map(p => {
+      if (!shopOpenFor(p)) return dual ? '<div></div>' : '';
+      const sh = p.sh, cat = FS.SHOP_CATS[sh.cat], pl = p.pl || 0, r = isReady(p);
+      const has = [p.bought && GUNS[p.bought].n, p.secBought && GUNS[p.secBought].n, p.armorMax >= 100 ? 'Těžká vesta' : p.armorMax ? 'Vesta' : '', p.nadeBuy ? 'Granáty ×' + p.nadeBuy : '', p.boots ? 'Boty' : ''].filter(Boolean);
+      const nav = pl === 0 ? 'Čísla vybírají, 0 zpět' : I.key('aimUp', 1) + ' ' + I.key('aimDown', 1) + ' pohyb, ' + I.key('fire', 1) + ' vybrat, ' + I.key('swap', 1) + ' zpět';
+      return '<div class="shop"><div class="shop-head"><span class="shop-who"><i style="background:' + p.col + '"></i>' + esc(p.name) + '</span><span class="shop-money">$' + p.money + '</span></div>' +
+        '<div class="shop-time"><b>' + fmt(match.t) + '</b><div class="bar"><div style="width:' + clamp(match.t / BUY * 100, 0, 100).toFixed(1) + '%"></div></div>' +
+        '<button type="button" class="btn' + (r ? ' on' : '') + '" data-ready="' + pl + '">' + (r ? 'Připraven ✓' : 'Připraven (' + esc(I.key('ready', pl)) + ')') + '</button></div>' +
+        '<div class="shop-body"><div class="shop-cats">' + FS.SHOP_CATS.map((c2, i) => '<button type="button" data-pl="' + pl + '" data-c="' + i + '" aria-pressed="' + (i === sh.cat) + '"' + (sh.stage === 'cat' && sh.idx === i ? ' class="cur"' : '') + '><kbd>' + (pl === 0 ? i + 1 : '') + '</kbd>' + esc(c2.n) + '</button>').join('') + '</div>' +
+        '<div class="shop-items">' + cat.items.map((id, i) => {
+          const inf = FS.itemInfo(id), own = owned(p, id), poor = !own && p.money < inf.price;
+          const cls = [own ? 'own' : '', sh.stage === 'item' && sh.idx === i ? 'cur' : ''].filter(Boolean).join(' ');
+          return '<button type="button" data-pl="' + pl + '" data-i="' + id + '"' + (canBuy(p, id) ? '' : ' disabled') + (cls ? ' class="' + cls + '"' : '') + '><kbd>' + (pl === 0 && sh.stage === 'item' ? i + 1 : '') + '</kbd><span><span class="sn">' + esc(inf.n) + '</span><small' + (poor ? ' class="poor"' : '') + '>' + esc(own ? 'Už máš' : (inf.d || '') + (poor ? ' · chybí $' + (inf.price - p.money) : '')) + '</small></span><span class="sp' + (poor ? ' poor' : '') + '">$' + inf.price + '</span></button>';
+        }).join('') + '</div></div>' +
+        '<div class="shop-foot">Máš: ' + esc(has.join(', ') || 'jen pistoli') + ' · ' + esc(nav) + ' · ' + esc(I.key('shop', pl)) + ' zavře</div></div>';
     }).join('');
-    const has = [me.bought && GUNS[me.bought].n, me.secBought && GUNS[me.secBought].n, me.armorMax >= 100 ? 'Těžká vesta' : me.armorMax ? 'Vesta' : '', me.nadeBuy ? 'Granáty ×' + me.nadeBuy : '', me.boots ? 'Boty' : ''].filter(Boolean);
-    shopOwn.textContent = 'Máš: ' + (has.join(', ') || 'jen pistoli');
+    if (!force && html === shopsEl.dataset.key) return;
+    shopsEl.dataset.key = html; shopsEl.innerHTML = html; shopsEl.classList.toggle('dual', dual);
   }
-  function shopKeyPress(n) {
-    if (n === 0) { shopStage = 'cat'; renderShop(true); return; }
-    if (shopStage === 'cat') { if (FS.SHOP_CATS[n - 1]) { shopCat = n - 1; shopStage = 'item'; renderShop(true); } }
-    else { const id = FS.SHOP_CATS[shopCat].items[n - 1]; if (id && me) buy(me, id); }
+  shopsEl.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ready !== undefined) { toggleReady(humansLocal().find(p => (p.pl || 0) === +b.dataset.ready)); renderShops(true); return; }
+    const p = humansLocal().find(q => (q.pl || 0) === +b.dataset.pl); if (!p || !p.sh) return;
+    if (b.dataset.c !== undefined) { p.sh.cat = +b.dataset.c; p.sh.stage = 'item'; p.sh.idx = 0; renderShops(true); }
+    else if (b.dataset.i) buy(p, b.dataset.i);
+  });
+  function shopKeyPress(p, n) {
+    if (!shopOpenFor(p)) return;
+    const sh = p.sh;
+    if (n === 0) { sh.stage = 'cat'; sh.idx = sh.cat; renderShops(true); return; }
+    if (sh.stage === 'cat') { if (FS.SHOP_CATS[n - 1]) { sh.cat = n - 1; sh.stage = 'item'; sh.idx = 0; renderShops(true); } }
+    else { const id = FS.SHOP_CATS[sh.cat].items[n - 1]; if (id) buy(p, id); }
   }
-  const buyPanel = $('buyPanel'), buyTime = $('buyTime'), buyBar = $('buyBar'), bBuyReady = $('bBuyReady');
-  bBuyReady.addEventListener('click', () => toggleReady());
-  function toggleReady() {
-    if (!me || !match || (match.ph !== 'ready' && match.ph !== 'buy')) return;
-    me.rdy = me.rdy === phaseKey() ? '' : phaseKey(); AU.sfx('swap');
+  // ovládání obchodu klávesami hráče (šipky/míření nahoru-dolů, střelba = vybrat, přepnout = zpět)
+  function shopNav(p) {
+    const pl = p.pl || 0;
+    if (I.pressed('shop', pl)) { if (p.sh) { p.sh.open = !p.sh.open; renderShops(true); } return; }
+    if (!shopOpenFor(p)) return;
+    const sh = p.sh, up = I.pressed('aimUp', pl) || I.pressed('jump', pl), dn = I.pressed('aimDown', pl) || I.pressed('down', pl);
+    const sel = I.pressed('fire', pl), back = I.pressed('swap', pl);
+    if (!up && !dn && !sel && !back) return;
+    if (sh.stage === 'cat') {
+      if (up) sh.idx = (sh.idx + 6) % 7; if (dn) sh.idx = (sh.idx + 1) % 7; sh.cat = sh.idx;
+      if (sel) { sh.stage = 'item'; sh.idx = 0; }
+    } else {
+      const n = FS.SHOP_CATS[sh.cat].items.length;
+      if (up) sh.idx = (sh.idx + n - 1) % n; if (dn) sh.idx = (sh.idx + 1) % n;
+      if (sel) buy(p, FS.SHOP_CATS[sh.cat].items[sh.idx]);
+      if (back) { sh.stage = 'cat'; sh.idx = sh.cat; }
+    }
+    AU.sfx('tick', .6); renderShops(true);
+  }
+  function toggleReady(p) {
+    p = p || me;
+    if (!p || !match || (match.ph !== 'ready' && match.ph !== 'buy')) return;
+    p.rdy = p.rdy === phaseKey() ? '' : phaseKey(); AU.sfx('swap');
   }
 
   // ---------- ovládání ----------
   function humanInput(p, dt) {
-    const l = I.act('left'), r = I.act('right');
-    if (I.act('aimUp') || I.act('aimDown') || I.act('fire')) kbAim = true;
+    const pl = p.pl || 0, A = a => I.act(a, pl);
+    const l = A('left'), r = A('right');
+    if (pl === 0 && (A('aimUp') || A('aimDown') || A('fire'))) kbAim = true;
     if (l && !r) p.face = -1; else if (r && !l) p.face = 1;
-    if (I.act('aimDown')) p.elev = Math.max(-1.5, p.elev - 2.6 * dt);
-    if (I.act('aimUp')) p.elev = Math.min(1.5, p.elev + 2.6 * dt);
+    if (A('aimDown')) p.elev = Math.max(-1.5, p.elev - 2.6 * dt);
+    if (A('aimUp')) p.elev = Math.min(1.5, p.elev + 2.6 * dt);
     let aim;
-    if (kbAim) aim = p.face > 0 ? -p.elev : Math.PI + p.elev;
+    if (kbAim || pl === 1) aim = p.face > 0 ? -p.elev : Math.PI + p.elev;
     else {
       aim = Math.atan2(mouse.y - (p.y - 14), mouse.x - p.x);
       p.face = Math.cos(aim) >= 0 ? 1 : -1;
       let e = p.face > 0 ? -aim : aim - Math.PI; if (e < -Math.PI) e += 2 * Math.PI; p.elev = clamp(e, -1.5, 1.5);
     }
-    return { l, r, jump: I.act('jump'), down: I.act('down'), fire: (mouse.down && !shopOpen) || I.act('fire'), aim, swap: I.pressed('swap'), nade: I.pressed('nade') };
+    return { l, r, jump: A('jump'), down: A('down'), fire: (pl === 0 && mouse.down) || A('fire'), aim, swap: I.pressed('swap', pl), nade: I.pressed('nade', pl) };
   }
   function botInput(b, dt) {
     const sk = BOTSKILL[b.lv] || BOTSKILL.normal;
@@ -398,13 +434,13 @@
       }
       AU.music(lv.theme.music);
       if (match.ph === 'ready') AU.sfx('round', .7);
-      if (match.ph === 'buy') setShop(true);
+      if (match.ph === 'buy') openShops();
       if (match.ph === 'end') payRound();
     } else if (match.ph !== seenPh) {
       seenPh = match.ph;
-      if (match.ph === 'buy') { setShop(true); for (const p of locals) if (p.bot) botBuy(p); AU.sfx('round', .7); }
-      if (match.ph === 'fight') { setShop(false); AU.sfx('round'); }
-      if (match.ph === 'end') { setShop(false); payRound(); if (match.win && me && match.win.id === me.id) AU.sfx('win'); }
+      if (match.ph === 'buy') { openShops(); for (const p of locals) if (p.bot) botBuy(p); AU.sfx('round', .7); }
+      if (match.ph === 'fight') { closeShops(); AU.sfx('round'); }
+      if (match.ph === 'end') { closeShops(); payRound(); if (match.win && me && match.win.id === me.id) AU.sfx('win'); }
       if (match.ph === 'over') { if (match.win && me && match.win.id === me.id) AU.sfx('win'); }
     }
   }
@@ -416,6 +452,7 @@
     loadMap(findMap(cfg.map));
     me = mkPlayer({ id: meCfg.id, name: meCfg.name, col: meCfg.col, look: meCfg.look });
     locals = [me];
+    if (cfg.local2) locals.push(mkPlayer({ id: cfg.local2.id, name: cfg.local2.name, col: cfg.local2.col, look: cfg.local2.look, pl: 1 }));
     for (const b of cfg.bots) locals.push(mkPlayer({ id: b.id, name: b.name, col: b.col, look: b.look, lv: b.lv, bot: true }));
     bullets = []; parts = []; feed = []; pops = []; seq = 0; evq = []; items = []; drops = []; hiddenItems.clear();
     match = newMatch(); seenR = -1; seenPh = null;
@@ -428,20 +465,20 @@
     enterPlay();
   }
   function enterPlay() {
-    mode = 'play'; lobbyReady = false;
-    $('lobby').hidden = true; $('help').hidden = true; $('game').hidden = false;
+    mode = 'play'; lobbyReady = false; lobbyReady2 = false;
+    $('lobby').hidden = true; $('game').hidden = false;
     I.capture = true; I.clear(); AU.init(); AU.music(lv.theme.music); cv.focus();
   }
   function finishMatch() {
     // zpět do lobby
-    match = null; locals = []; me = null; setShop(false);
+    match = null; locals = []; me = null; closeShops();
     if (online && net && !net.host) { /* klient čeká, až hostitel přestane posílat zápas */ }
     toLobby();
   }
   function toLobby() {
-    mode = 'lobby'; match = null; setShop(false); buyPanel.hidden = true;
-    $('lobby').hidden = false; $('help').hidden = false; $('game').hidden = true;
-    I.capture = false; I.clear(); mouse.down = false; lobbyReady = false;
+    mode = 'lobby'; match = null; closeShops();
+    $('lobby').hidden = false; $('game').hidden = true;
+    I.capture = false; I.clear(); mouse.down = false; lobbyReady = false; lobbyReady2 = false;
     AU.music('menu'); renderLobby(true);
   }
 
@@ -453,7 +490,9 @@
   function lobbyState() { return { id: meCfg.id, n: meCfg.name, c: meCfg.col, lk: meCfg.look, lr: lobbyReady ? 1 : 0, lobby: 1 }; }
   function hostLobbyInfo() {
     const m = findMap(cfg.map);
-    return { map: cfg.map, mn: m.name, rot: cfg.rot ? 1 : 0, wins: cfg.wins, bots: cfg.bots.map(b => ({ id: b.id, n: b.name, c: b.col, lk: b.look, lv: b.lv })) };
+    const bots = cfg.bots.map(b => ({ id: b.id, n: b.name, c: b.col, lk: b.look, lv: b.lv }));
+    if (cfg.local2) bots.unshift({ id: cfg.local2.id, n: cfg.local2.name, c: cfg.local2.col, lk: cfg.local2.look, h: 1, r: lobbyReady2 ? 1 : 0 });
+    return { map: cfg.map, mn: m.name, rot: cfg.rot ? 1 : 0, wins: cfg.wins, lr: lobbyReady ? 1 : 0, bots };
   }
   function sendState() {
     if (!net) return;
@@ -568,7 +607,7 @@
       rp.mf = Math.max(0, rp.mf - dt);
     }
     const slip = lv.theme.slip, still = frozen();
-    if (me && I.pressed('ready')) toggleReady();
+    for (const p of humansLocal()) { if (I.pressed('ready', p.pl || 0)) toggleReady(p); if (match && match.ph === 'buy') shopNav(p); }
     for (const p of locals) {
       p.mf = Math.max(0, p.mf - dt); p.flash = Math.max(0, p.flash - dt);
       if (!match || !p.alive) continue;
@@ -673,15 +712,16 @@
     }
     c.font = '800 12px Rubik,sans-serif'; c.textAlign = 'center';
     for (const q of pops) { c.globalAlpha = Math.min(1, q.t); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText(q.txt, q.x + 1, q.y + 1); c.fillStyle = q.col || '#fff'; c.fillText(q.txt, q.x, q.y); c.globalAlpha = 1; }
-    if (me && me.alive && fighting()) {
-      if (kbAim) crosshair(me.x + Math.cos(me.aim) * 80, me.y - 14 + Math.sin(me.aim) * 80);
-      else crosshair(mouse.x, mouse.y);
+    if (fighting()) for (const p of humansLocal()) {
+      if (!p.alive) continue;
+      if (kbAim || p.pl === 1) crosshair(p.x + Math.cos(p.aim) * 80, p.y - 14 + Math.sin(p.aim) * 80, p.col);
+      else crosshair(mouse.x, mouse.y, '#fff');
     }
     c.restore();
     c.save(); c.scale(HK, HK); hud(); c.restore();
   }
-  function crosshair(hx, hy) {
-    c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(hx, hy, 7, 0, 7);
+  function crosshair(hx, hy, col) {
+    c.strokeStyle = col || '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(hx, hy, 7, 0, 7);
     c.moveTo(hx - 12, hy); c.lineTo(hx - 4, hy); c.moveTo(hx + 4, hy); c.lineTo(hx + 12, hy); c.moveTo(hx, hy - 12); c.lineTo(hx, hy - 4); c.moveTo(hx, hy + 4); c.lineTo(hx, hy + 12); c.stroke();
   }
   const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -728,26 +768,35 @@
     c.font = '700 11px Rubik,sans-serif';
     feed.forEach((f, i) => { c.globalAlpha = Math.min(1, f.t); const w = c.measureText(f.txt).width; panel(HW - w - 20, 36 + i * 20, w + 12, 17, .7); c.fillStyle = '#fff'; c.fillText(f.txt, HW - 14, 48 + i * 20); c.globalAlpha = 1; });
     if (!me || !match) return;
-    // můj stav dole vlevo
-    const g = gunOf(me);
-    const ammo = g === me.prim && me.slot === 'prim' ? me.primAmmo : (g === 'pistol' ? '∞' : me.secAmmo);
+    const hl = humansLocal();
+    hl.forEach((p, i) => statusPanel(p, i === 1));
+    if (match.ph === 'fight' && hl.length && hl.every(p => !p.alive)) { c.textAlign = 'center'; panel(HW / 2 - 190, 40, 380, 28, .7); c.fillStyle = '#fff'; c.font = '700 13px Rubik,sans-serif'; c.fillText((hl.length > 1 ? 'Jste' : 'Jsi') + ' mimo hru · sledování do konce kola', HW / 2, 59); }
+    if (match.ph === 'ready') readyOverlay(ps);
+    if (match.ph === 'over') endOverlay(ps);
+    else {
+      if (match.ph === 'end') endBanner();
+      if (I.act('scores')) table(ps, HW / 2 - 230, 80, 460);
+    }
+  }
+  function statusPanel(p, right) {
+    const g = gunOf(p);
+    const ammo = g === p.prim && p.slot === 'prim' ? p.primAmmo : (g === 'pistol' ? '∞' : p.secAmmo);
     c.font = '700 12px Rubik,sans-serif';
     const gtxt = GUNS[g].n + ' ' + ammo, gw = c.measureText(gtxt).width;
-    c.font = '800 13px Rubik,sans-serif'; const mw = c.measureText('$' + me.money).width; c.font = '700 12px Rubik,sans-serif';
-    const bw = 196 + gw + mw + 6;
-    panel(8, HH - 40, bw, 32);
-    c.fillStyle = '#3b2a52'; c.fillRect(16, HH - 33, 90, 7); c.fillStyle = me.hp > 40 ? '#5ad65a' : '#ff5a3c'; c.fillRect(16, HH - 33, 90 * Math.max(0, me.hp) / 100, 7);
-    c.fillStyle = '#3b2a52'; c.fillRect(16, HH - 23, 90, 4); c.fillStyle = '#4aa3ff'; c.fillRect(16, HH - 23, 90 * Math.min(100, me.armor) / 100, 4);
-    c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '800 11px Rubik,sans-serif'; c.fillText(Math.max(0, Math.ceil(me.hp)) + '', 112, HH - 22);
-    c.font = '700 12px Rubik,sans-serif'; c.fillText(gtxt, 140, HH - 20);
-    c.fillStyle = '#9be15d'; c.fillText('G ×' + me.nades, 150 + gw, HH - 20);
-    c.fillStyle = '#ffd23f'; c.font = '800 13px Rubik,sans-serif'; c.fillText('$' + me.money, 196 + gw, HH - 20);
-    const buffs = [me.buffs.dmg > 0 ? '2× poškození ' + Math.ceil(me.buffs.dmg) : '', me.buffs.speed > 0 ? 'rychlost ' + Math.ceil(me.buffs.speed) : ''].filter(Boolean).join(' · ');
-    if (buffs) { c.fillStyle = '#ff9b6a'; c.font = '700 11px Rubik,sans-serif'; c.fillText(buffs, 12, HH - 48); }
-    if (match.ph === 'fight' && !me.alive) { c.textAlign = 'center'; panel(HW / 2 - 190, 40, 380, 28, .7); c.fillStyle = '#fff'; c.font = '700 13px Rubik,sans-serif'; c.fillText('Jsi mimo hru · sleduješ do konce kola', HW / 2, 59); }
-    if (match.ph === 'ready') readyOverlay(ps);
-    if (match.ph === 'end' || match.ph === 'over') endOverlay(ps);
-    else if (I.act('scores')) table(ps, HW / 2 - 230, 80, 460);
+    c.font = '800 13px Rubik,sans-serif'; const mw = c.measureText('$' + p.money).width;
+    const bw = 196 + gw + mw + 6, x0 = right ? HW - 8 - bw : 8;
+    panel(x0, HH - 40, bw, 32);
+    c.fillStyle = p.col; c.fillRect(x0, HH - 40, 3, 32);
+    const X = v => x0 + v - 8;
+    if (!p.alive) { c.textAlign = 'left'; c.fillStyle = '#b3a6c6'; c.font = '700 12px Rubik,sans-serif'; c.fillText(p.name + ' · mimo hru', X(16), HH - 20); return; }
+    c.fillStyle = '#3b2a52'; c.fillRect(X(16), HH - 33, 90, 7); c.fillStyle = p.hp > 40 ? '#5ad65a' : '#ff5a3c'; c.fillRect(X(16), HH - 33, 90 * Math.max(0, p.hp) / 100, 7);
+    c.fillStyle = '#3b2a52'; c.fillRect(X(16), HH - 23, 90, 4); c.fillStyle = '#4aa3ff'; c.fillRect(X(16), HH - 23, 90 * Math.min(100, p.armor) / 100, 4);
+    c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '800 11px Rubik,sans-serif'; c.fillText(Math.max(0, Math.ceil(p.hp)) + '', X(112), HH - 22);
+    c.font = '700 12px Rubik,sans-serif'; c.fillText(gtxt, X(140), HH - 20);
+    c.fillStyle = '#9be15d'; c.fillText('G ×' + p.nades, X(150) + gw, HH - 20);
+    c.fillStyle = '#ffd23f'; c.font = '800 13px Rubik,sans-serif'; c.fillText('$' + p.money, X(196) + gw, HH - 20);
+    const buffs = [p.buffs.dmg > 0 ? '2× poškození ' + Math.ceil(p.buffs.dmg) : '', p.buffs.speed > 0 ? 'rychlost ' + Math.ceil(p.buffs.speed) : ''].filter(Boolean).join(' · ');
+    if (buffs) { c.fillStyle = '#ff9b6a'; c.font = '700 11px Rubik,sans-serif'; c.fillText(buffs, x0 + 4, HH - 48); }
   }
   function readyOverlay(ps) {
     c.fillStyle = 'rgba(10,6,16,.55)'; c.fillRect(0, 30, HW, HH - 30);
@@ -774,10 +823,11 @@
       }
       yy += 34;
     }
-    const key = I.keyName(I.binds.ready[0] || I.binds.ready[1]) || 'R';
-    const ready = me && isReady(me);
+    const hl = humansLocal();
+    const key = hl.length > 1 ? hl.map(p => I.key('ready', p.pl || 0)).join(' / ') : I.key('ready', 0);
+    const ready = hl.length > 0 && hl.every(isReady);
     c.font = '18px "Press Start 2P",monospace'; const kw = Math.max(48, c.measureText(key).width + 26);
-    const label = ready ? 'Jsi připravený, čekáme na ostatní' : 'Stiskni, až budeš připravený';
+    const label = ready ? (hl.length > 1 ? 'Jste připravení, čekáme na ostatní' : 'Jsi připravený, čekáme na ostatní') : (hl.length > 1 ? 'Každý stiskne svou klávesu, až bude připravený' : 'Stiskni, až budeš připravený');
     c.font = '800 16px Rubik,sans-serif'; const lw2 = c.measureText(label).width;
     const tx = HW / 2 - (kw + 14 + lw2) / 2;
     rr(tx, yy + 6, kw, 42, 8, ready ? '#1f4a3a' : '#ffd23f');
@@ -802,6 +852,17 @@
     });
     return h;
   }
+  function endBanner() {
+    const title = match.win ? match.win.name + ' vyhrává kolo ' + match.r : 'Kolo ' + match.r + ' bez vítěze';
+    const sub = (match.win ? 'vítěz +$' + E.win + ', ostatní +$' + E.lose : 'všichni +$' + E.lose) + ' · další kolo za ' + Math.ceil(match.t) + ' s · Tab: skóre';
+    c.font = '700 16px Rubik,sans-serif'; const tw = c.measureText(title).width;
+    c.font = '400 12px Rubik,sans-serif'; const sw = c.measureText(sub).width;
+    const w = Math.max(tw, sw) + 40, x = HW / 2 - w / 2, y = 40;
+    rr(x, y, w, 50, 10, 'rgba(36,24,51,.88)', match.win ? match.win.col : '#3b2a52');
+    c.textAlign = 'center'; c.fillStyle = match.win ? match.win.col : '#fff'; c.font = '700 16px Rubik,sans-serif';
+    c.fillText(title, HW / 2, y + 22);
+    c.fillStyle = '#d8cce8'; c.font = '400 12px Rubik,sans-serif'; c.fillText(sub, HW / 2, y + 40);
+  }
   function endOverlay(ps) {
     c.fillStyle = 'rgba(10,6,16,.6)'; c.fillRect(0, 30, HW, HH - 30);
     const w = 620, x = HW / 2 - w / 2, th = 44 + ps.length * 28, h = 130 + th + 50, y = Math.max(40, HH / 2 - h / 2);
@@ -825,7 +886,7 @@
     if (mode === 'play' && lv) {
       acc += dt; while (acc >= STEP) { update(STEP); acc -= STEP; }
       sendState(); I.edges.clear();
-      uiTick += dt; if (uiTick > .1) { uiTick = 0; renderShop(); renderBuyPanel(); }
+      uiTick += dt; if (uiTick > .1) { uiTick = 0; renderShops(); }
       if (match && match.ph === 'buy' && match.t < 3.5 && Math.ceil(match.t) !== lastTick) { lastTick = Math.ceil(match.t); AU.sfx('tick'); }
     } else {
       update(dt); sendState();
@@ -834,25 +895,19 @@
     render();
     requestAnimationFrame(frame);
   }
-  function renderBuyPanel() {
-    const show = mode === 'play' && match && match.ph === 'buy' && me && me.alive;
-    buyPanel.hidden = !show; if (!show) return;
-    buyTime.textContent = fmt(match.t);
-    buyBar.style.width = clamp(match.t / BUY * 100, 0, 100) + '%';
-    const r = isReady(me), key = I.keyName(I.binds.ready[0]) || 'R';
-    bBuyReady.textContent = r ? 'Připraven ✓ · čekám na ostatní' : 'Připraven (' + key + ')';
-    bBuyReady.classList.toggle('on', r);
-  }
-
   // ---------- lobby ----------
   const elPlayers = $('players'), elMaps = $('mapGrid'), elWins = $('winsSeg'), chkRot = $('chkRot'), st = $('st');
   const setStatus = t => { st.textContent = t; };
   const isHost = () => !online || (net && net.host);
   function lobbyList() {
-    const list = [{ id: meCfg.id, name: meCfg.name, col: meCfg.col, look: meCfg.look, bot: false, ready: lobbyReady || !online, me: true, editable: true, role: online ? (net && net.host ? 'Ty · hostitel' : 'Ty') : 'Ty' }];
+    const list = [{ id: meCfg.id, name: meCfg.name, col: meCfg.col, look: meCfg.look, bot: false, ready: lobbyReady, me: true, local: 0, editable: true, role: (online ? (net && net.host ? 'Ty · hostitel' : 'Ty') : 'Ty') + (cfg.local2 && isHost() ? ' · hráč 1' : '') }];
+    if (cfg.local2 && isHost()) list.push({ id: cfg.local2.id, name: cfg.local2.name, col: cfg.local2.col, look: cfg.local2.look, bot: false, ready: lobbyReady2, local: 1, editable: true, role: 'Hráč 2 · tento počítač', removable: true });
     if (online) for (const p of lobbyPeers) if (p.id !== meCfg.id) list.push({ id: p.id, name: p.n, col: p.c, look: p.lk, bot: false, ready: p.lr || p.inGame, editable: false, role: p.host ? 'Hostitel' : 'Kamarád online' });
-    const bots = isHost() ? cfg.bots : (hostL && Array.isArray(hostL.bots) ? hostL.bots.slice(0, 8).map(b => ({ id: String(b.id), name: String(b.n || 'Bot').slice(0, 14), col: safeCol(b.c), look: FS.safeLook(b.lk), lv: BOTSKILL[b.lv] ? b.lv : 'normal' })) : []);
-    for (const b of bots) list.push({ id: b.id, name: b.name, col: b.col, look: b.look, bot: true, lv: b.lv, ready: true, editable: isHost(), role: 'Bot' });
+    const bots = isHost() ? cfg.bots : (hostL && Array.isArray(hostL.bots) ? hostL.bots.slice(0, 8).map(b => ({ id: String(b.id), name: String(b.n || 'Bot').slice(0, 14), col: safeCol(b.c), look: FS.safeLook(b.lk), lv: BOTSKILL[b.lv] ? b.lv : 'normal', h: !!b.h, r: !!b.r })) : []);
+    for (const b of bots) {
+      if (!isHost() && hostL && b.h) { list.push({ id: b.id, name: b.name, col: b.col, look: b.look, bot: false, ready: !!b.r, editable: false, role: 'Hostitel · hráč 2' }); continue; }
+      list.push({ id: b.id, name: b.name, col: b.col, look: b.look, bot: true, lv: b.lv, ready: true, editable: isHost(), role: 'Bot', removable: true });
+    }
     return list;
   }
   let lastLobbyHtml = '';
@@ -862,18 +917,20 @@
     const lvName = id => (LEVELS.find(l => l[0] === id) || LEVELS[1])[1];
     let html = list.map(p => {
       const open = openId === p.id && p.editable;
-      let h = '<div class="pl' + (open ? ' open' : '') + '"><button type="button" class="pl-row" data-open="' + esc(p.id) + '"' + (p.editable ? '' : ' disabled') + '>' +
+      const badge = p.local !== undefined
+        ? '<button type="button" class="badge' + (p.ready ? ' ok' : '') + '" data-ready="' + p.local + '">' + (p.ready ? 'Připraven ✓' : 'Připraven? (' + esc(I.key('ready', p.local)) + ')') + '</button>'
+        : '<span class="badge' + (p.ready ? ' ok' : '') + '">' + (p.ready ? 'Připraven' : 'Čeká') + '</span>';
+      let h = '<div class="pl' + (open ? ' open' : '') + '"><div class="pl-top"><button type="button" class="pl-row" data-open="' + esc(p.id) + '"' + (p.editable ? '' : ' disabled') + '>' +
         '<span class="fig" data-fig="' + esc(p.col) + '|' + p.look + '|2"></span>' +
         '<span><span class="pl-name">' + esc(p.name) + '</span><span class="pl-sub">' + esc(p.role) + ' · ' + FS.lookName(p.look) + '</span></span>' +
-        '<span class="pl-sub">' + (p.bot ? 'Úroveň: ' + lvName(p.lv) : '') + '</span>' +
-        '<span class="badge' + (p.ready ? ' ok' : '') + '">' + (p.ready ? 'Připraven' : 'Čeká') + '</span></button>';
+        '<span class="pl-sub">' + (p.bot ? 'Úroveň: ' + lvName(p.lv) : '') + '</span></button>' + badge + '</div>';
       if (open) {
         h += '<div class="pl-edit">' +
           '<label>Jméno<input type="text" maxlength="14" data-name="' + esc(p.id) + '" value="' + esc(p.name) + '"></label>' +
           '<div class="fld">Barva<div class="sw">' + FS.COLORS.map(col => '<button type="button" data-col="' + col + '" data-for="' + esc(p.id) + '" style="background:' + col + '" aria-label="Barva ' + col + '" aria-pressed="' + (col === p.col) + '"></button>').join('') + '</div></div>' +
           '<div class="fld full">Vzhled<div class="looks">' + FS.LOOKS.map(l => '<button type="button" data-look="' + l.id + '" data-for="' + esc(p.id) + '" aria-pressed="' + (l.id === p.look) + '"><span data-fig="' + esc(p.col) + '|' + l.id + '|1.5"></span>' + l.n + '</button>').join('') + '</div></div>';
-        if (p.bot) h += '<div class="fld">Úroveň bota<div class="seg">' + LEVELS.map(([id, n]) => '<button type="button" data-lv="' + id + '" data-for="' + esc(p.id) + '" aria-pressed="' + (id === p.lv) + '">' + n + '</button>').join('') + '</div></div>' +
-          '<div class="fld"><span>&nbsp;</span><button type="button" class="btn sec" data-rm="' + esc(p.id) + '">Odebrat bota</button></div>';
+        if (p.bot) h += '<div class="fld">Úroveň bota<div class="seg">' + LEVELS.map(([id, n]) => '<button type="button" data-lv="' + id + '" data-for="' + esc(p.id) + '" aria-pressed="' + (id === p.lv) + '">' + n + '</button>').join('') + '</div></div>';
+        if (p.removable) h += '<div class="fld"><span>&nbsp;</span><button type="button" class="btn sec" data-rm="' + esc(p.id) + '">' + (p.bot ? 'Odebrat bota' : 'Odebrat hráče 2') + '</button></div>';
         h += '</div>';
       }
       return h + '</div>';
@@ -884,6 +941,8 @@
     }
     $('plTitle').textContent = 'Hráči ' + list.length + '/' + MAX_PLAYERS;
     $('bAddBot').hidden = !host || list.length >= MAX_PLAYERS;
+    $('bAddLocal').hidden = !host || !!cfg.local2 || list.length >= MAX_PLAYERS;
+    I.names = [meCfg.name, cfg.local2 ? cfg.local2.name : 'Hráč 2'];
     // mapa a pravidla
     const curMap = host ? cfg.map : (hostL && hostL.map) || '';
     const mapKey = allMaps().map(m => m.id).join(',') + '|' + curMap + '|' + host;
@@ -902,11 +961,11 @@
     // spodní lišta
     const humans = list.filter(p => !p.bot), readyN = list.filter(p => p.ready).length, allR = humans.every(p => p.ready);
     $('readySum').textContent = allR ? 'Všichni jsou připravení' : 'Připraveno ' + readyN + ' z ' + list.length;
-    $('readyHint').textContent = !online ? 'Hraješ s boty. Uprav hráče a spusť zápas.' : host ? 'Zápas spustíš, až budou všichni připravení.' : 'Zápas spustí hostitel, až budou všichni připravení.';
-    const bReady = $('bReady'); bReady.hidden = !online;
-    bReady.textContent = lobbyReady ? 'Připraven ✓ (' + I.keyName(I.binds.ready[0]) + ')' : 'Jsem připraven (' + I.keyName(I.binds.ready[0]) + ')';
+    $('readyHint').textContent = host ? (allR ? 'Můžeš spustit zápas.' : 'Zápas půjde spustit, až budou všichni připravení.') : 'Zápas spustí hostitel, až budou všichni připravení.';
+    const bReady = $('bReady');
+    bReady.textContent = (lobbyReady ? 'Připraven ✓' : 'Jsem připraven') + ' (' + I.key('ready', 0) + ')';
     bReady.classList.toggle('on', lobbyReady);
-    const bStart = $('bStart'); bStart.hidden = !host; bStart.disabled = online && !allR;
+    const bStart = $('bStart'); bStart.hidden = !host; bStart.disabled = !allR || list.length < 2;
     $('roomOff').hidden = online; $('roomOn').hidden = !online;
     if (online) { $('roomCode').textContent = roomCode.toUpperCase(); $('roomRole').textContent = net ? (net.host ? 'Jsi hostitel' : 'Připojen') : 'Přepojuji…'; }
   }
@@ -925,15 +984,16 @@
     const out = document.createElement('canvas'); out.width = src.width; out.height = src.height; out.getContext('2d').drawImage(src, 0, 0);
     return out;
   }
-  function targetOf(id) { if (id === meCfg.id) return meCfg; return cfg.bots.find(b => b.id === id); }
+  function targetOf(id) { if (id === meCfg.id) return meCfg; if (cfg.local2 && cfg.local2.id === id) return cfg.local2; return cfg.bots.find(b => b.id === id); }
   elPlayers.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.open !== undefined) { openId = openId === b.dataset.open ? null : b.dataset.open; renderLobby(true); return; }
+    if (b.dataset.ready !== undefined) { if (b.dataset.ready === '1') lobbyReady2 = !lobbyReady2; else lobbyReady = !lobbyReady; renderLobby(true); return; }
     const t = targetOf(b.dataset.for || b.dataset.rm); if (!t) return;
     if (b.dataset.col) t.col = b.dataset.col;
     else if (b.dataset.look) t.look = b.dataset.look;
     else if (b.dataset.lv) t.lv = b.dataset.lv;
-    else if (b.dataset.rm) { cfg.bots = cfg.bots.filter(x => x !== t); openId = null; }
+    else if (b.dataset.rm) { if (t === cfg.local2) { cfg.local2 = null; lobbyReady2 = false; } else cfg.bots = cfg.bots.filter(x => x !== t); openId = null; }
     save(); renderLobby(true);
   });
   elPlayers.addEventListener('change', e => {
@@ -948,6 +1008,13 @@
     const b = { id: 'b' + uid(), name, col, look: FS.LOOKS[(cfg.bots.length + 1) % FS.LOOKS.length].id, lv: 'normal' };
     cfg.bots.push(b); openId = b.id; save(); renderLobby(true);
   });
+  $('bAddLocal').addEventListener('click', () => {
+    if (!isHost() || cfg.local2 || lobbyList().length >= MAX_PLAYERS) return;
+    const usedC = new Set([meCfg.col, ...cfg.bots.map(b => b.col)]);
+    cfg.local2 = { id: 'h2' + uid(), name: 'Hráč 2', col: FS.COLORS.find(x => !usedC.has(x)) || '#ff5a3c', look: 'kovboj' };
+    openId = cfg.local2.id; lobbyReady2 = false; save(); renderLobby(true);
+    setStatus('Hráč 2 hraje na šipkách: střelba ' + I.key('fire', 1) + ', míření ' + I.key('aimUp', 1) + ' ' + I.key('aimDown', 1) + ', připraven ' + I.key('ready', 1) + '. Klávesy změníš v Nastavení.');
+  });
   elMaps.addEventListener('click', e => { const b = e.target.closest('button[data-map]'); if (b && isHost()) { cfg.map = b.dataset.map; save(); renderLobby(true); } });
   elWins.addEventListener('click', e => { const b = e.target.closest('button[data-wins]'); if (b && isHost()) { cfg.wins = +b.dataset.wins; save(); renderLobby(true); } });
   chkRot.addEventListener('change', () => { if (isHost()) { cfg.rot = chkRot.checked; save(); } });
@@ -955,7 +1022,7 @@
   $('bStart').addEventListener('click', () => {
     if (!isHost()) return;
     const list = lobbyList();
-    if (online && !list.filter(p => !p.bot).every(p => p.ready)) return;
+    if (!list.filter(p => !p.bot).every(p => p.ready)) { setStatus('Všichni hráči musí být připravení.'); return; }
     if (list.length < 2) { setStatus('Přidej aspoň jednoho bota nebo počkej na kamaráda.'); return; }
     setStatus(''); startMatch();
   });
@@ -977,9 +1044,19 @@
   // nastavení zvuku, kláves a test připojení
   const mv = $('mv'), sv = $('sv'); mv.value = Math.round(AU.mv * 100); sv.value = Math.round(AU.sv * 100);
   mv.addEventListener('input', () => AU.setMusic(mv.value / 100)); sv.addEventListener('input', () => { AU.setSfx(sv.value / 100); AU.sfx('pickup'); });
-  I.mount($('keyRows'), $('helpKeys'));
-  $('bKeys').addEventListener('click', () => { const k = $('keys'); k.hidden = !k.hidden; $('bKeys').setAttribute('aria-expanded', !k.hidden); });
-  $('bKeyReset').addEventListener('click', () => I.reset());
+  I.mount($('keyTabs'), $('keyRows'), $('helpKeys'));
+  $('bKeyReset').addEventListener('click', () => I.reset(I.uiPl));
+  const setEl = $('settings');
+  const openSettings = () => { I.render(); setEl.hidden = false; $('bSetClose').focus(); };
+  const closeSettings = () => { setEl.hidden = true; I.waiting = null; $('bSettings').focus(); };
+  $('bSettings').addEventListener('click', openSettings);
+  $('bSetClose').addEventListener('click', closeSettings);
+  setEl.addEventListener('click', e => { if (e.target === setEl) closeSettings(); });
+  function toggleFS() {
+    try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { setStatus('Celá obrazovka tady nejde.'); }
+  }
+  for (const b of document.querySelectorAll('.fsbtn')) b.addEventListener('click', toggleFS);
+  document.addEventListener('fullscreenchange', () => { for (const b of document.querySelectorAll('.fsbtn')) b.textContent = document.fullscreenElement ? 'Ukončit celou obrazovku' : 'Celá obrazovka'; });
   const diagEl = $('diag');
   $('bDiag').addEventListener('click', async e => { e.target.disabled = true; diagEl.hidden = false; await FS.Net.diagnose(t => { diagEl.textContent = t; }); e.target.disabled = false; });
 
@@ -988,15 +1065,16 @@
     if (mode !== 'play') {
       const tag = e.target && e.target.tagName;
       if (tag === 'INPUT' && e.target.id === 'code' && e.key === 'Enter') { $('bOn').click(); return; }
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || I.waiting) return;
-      if (online && I.binds.ready.includes(e.code)) { lobbyReady = !lobbyReady; renderLobby(true); }
+      if (!setEl.hidden && e.code === 'Escape' && !I.waiting) { closeSettings(); return; }
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || I.waiting || !setEl.hidden) return;
+      if (I.binds[0].ready.includes(e.code)) { e.preventDefault && e.preventDefault(); lobbyReady = !lobbyReady; renderLobby(true); }
+      else if (cfg.local2 && isHost() && I.binds[1].ready.includes(e.code)) { e.preventDefault && e.preventDefault(); lobbyReady2 = !lobbyReady2; renderLobby(true); }
       return;
     }
-    if (e.code === 'Escape') { if (shopOpen) { if (shopStage === 'item') { shopStage = 'cat'; renderShop(true); } else setShop(false); } else { leaveMatch(); } return; }
-    if (I.binds.shop.includes(e.code)) { if (match && match.ph === 'buy') setShop(!shopOpen); return; }
-    if (shopOpen && e.code === 'Backspace') { shopKeyPress(0); return; }
+    if (e.code === 'Escape') { if (shopOpenFor(me)) { if (me.sh.stage === 'item') shopKeyPress(me, 0); else { me.sh.open = false; renderShops(true); } } else leaveMatch(); return; }
+    if (shopOpenFor(me) && e.code === 'Backspace') { shopKeyPress(me, 0); return; }
     const dg = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
-    if (dg && shopOpen) shopKeyPress(+dg[1]);
+    if (dg && shopOpenFor(me)) shopKeyPress(me, +dg[1]);
   };
   function leaveMatch() {
     // Esc: offline i hostitel ukončí zápas, klient se odpojí
@@ -1029,6 +1107,6 @@
 
   // pro testy
   FS._game = { get locals() { return locals; }, get remotes() { return remotes; }, get match() { return match; }, get net() { return net; }, get me() { return me; }, get lv() { return lv; }, get items() { return items; }, get drops() { return drops; }, get mode() { return mode; },
-    cfg, meCfg, update, buy, startMatch, toLobby, loadMap, toggleReady, setShop, shopKeyPress, renderLobby, lobbyList,
-    step: dt => { update(dt); sendState(); }, get shopCat() { return shopCat; }, setLobbyReady: v => { lobbyReady = v; } };
+    cfg, meCfg, update, buy, startMatch, toLobby, loadMap, toggleReady, shopKeyPress, renderLobby, lobbyList, setLobbyReady2: v => { lobbyReady2 = v; },
+    step: dt => { update(dt); sendState(); }, setLobbyReady: v => { lobbyReady = v; } };
 })(window.FS);
