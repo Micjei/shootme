@@ -42,6 +42,11 @@
     });
     I.render();
   };
+  // kompaktní editor kláves přímo u hráče v lobby
+  I.inlineHtml = pl => '<div class="kgrid">' + ACTIONS.map(([id, label]) => '<div class="kr"><span>' + label + '</span>' + [0, 1].map(i => {
+    const w = I.waiting && I.waiting.pl === pl && I.waiting.a === id && I.waiting.i === i;
+    return '<button type="button" data-kpl="' + pl + '" data-ka="' + id + '" data-ki="' + i + '" class="' + (w ? 'wait' : '') + '">' + (w ? 'Stiskni…' : esc(I.keyName(I.binds[pl][id][i]))) + '</button>';
+  }).join('') + '</div>').join('') + '</div>';
   I.render = function () {
     const [tabsEl, rowsEl, helpEl] = I.ui; if (!rowsEl) return;
     tabsEl.innerHTML = [0, 1].map(pl => '<button type="button" data-pl="' + pl + '" aria-pressed="' + (pl === I.uiPl) + '">' + esc(I.names[pl]) + '</button>').join('');
@@ -56,11 +61,11 @@
   addEventListener('keydown', e => {
     if (I.waiting) {
       e.preventDefault();
-      if (e.code === 'Escape') { I.waiting = null; I.render(); return; }
+      if (e.code === 'Escape') { I.waiting = null; I.render(); if (I.onChange) I.onChange(); return; }
       const { pl, a, i } = I.waiting;
       if (e.code === 'Backspace' || e.code === 'Delete') I.binds[pl][a][i] = '';
       else { for (const B of I.binds) for (const id in B) B[id] = B[id].map(c => c === e.code ? '' : c); I.binds[pl][a][i] = e.code; }
-      I.waiting = null; I.save(); I.render(); return;
+      I.waiting = null; I.save(); I.render(); if (I.onChange) I.onChange(); return;
     }
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') { if (I.onKey) I.onKey(e); return; }

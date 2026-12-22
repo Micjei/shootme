@@ -930,6 +930,7 @@
           '<div class="fld">Barva<div class="sw">' + FS.COLORS.map(col => '<button type="button" data-col="' + col + '" data-for="' + esc(p.id) + '" style="background:' + col + '" aria-label="Barva ' + col + '" aria-pressed="' + (col === p.col) + '"></button>').join('') + '</div></div>' +
           '<div class="fld full">Vzhled<div class="looks">' + FS.LOOKS.map(l => '<button type="button" data-look="' + l.id + '" data-for="' + esc(p.id) + '" aria-pressed="' + (l.id === p.look) + '"><span data-fig="' + esc(p.col) + '|' + l.id + '|1.5"></span>' + l.n + '</button>').join('') + '</div></div>';
         if (p.bot) h += '<div class="fld">Úroveň bota<div class="seg">' + LEVELS.map(([id, n]) => '<button type="button" data-lv="' + id + '" data-for="' + esc(p.id) + '" aria-pressed="' + (id === p.lv) + '">' + n + '</button>').join('') + '</div></div>';
+        if (p.local !== undefined) h += '<div class="fld full"><span class="khead">Ovládání <span>klikni na klávesu a stiskni novou · Esc zruší · Backspace vymaže</span><button type="button" class="linkbtn" data-kreset="' + p.local + '">Výchozí</button></span>' + I.inlineHtml(p.local) + '</div>';
         if (p.removable) h += '<div class="fld"><span>&nbsp;</span><button type="button" class="btn sec" data-rm="' + esc(p.id) + '">' + (p.bot ? 'Odebrat bota' : 'Odebrat hráče 2') + '</button></div>';
         h += '</div>';
       }
@@ -985,9 +986,12 @@
     return out;
   }
   function targetOf(id) { if (id === meCfg.id) return meCfg; if (cfg.local2 && cfg.local2.id === id) return cfg.local2; return cfg.bots.find(b => b.id === id); }
+  I.onChange = () => renderLobby(true);
   elPlayers.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.open !== undefined) { openId = openId === b.dataset.open ? null : b.dataset.open; renderLobby(true); return; }
+    if (b.dataset.ka) { I.waiting = { pl: +b.dataset.kpl, a: b.dataset.ka, i: +b.dataset.ki }; renderLobby(true); return; }
+    if (b.dataset.kreset !== undefined) { I.reset(+b.dataset.kreset); renderLobby(true); return; }
     if (b.dataset.ready !== undefined) { if (b.dataset.ready === '1') lobbyReady2 = !lobbyReady2; else lobbyReady = !lobbyReady; renderLobby(true); return; }
     const t = targetOf(b.dataset.for || b.dataset.rm); if (!t) return;
     if (b.dataset.col) t.col = b.dataset.col;
@@ -1013,7 +1017,7 @@
     const usedC = new Set([meCfg.col, ...cfg.bots.map(b => b.col)]);
     cfg.local2 = { id: 'h2' + uid(), name: 'Hráč 2', col: FS.COLORS.find(x => !usedC.has(x)) || '#ff5a3c', look: 'kovboj' };
     openId = cfg.local2.id; lobbyReady2 = false; save(); renderLobby(true);
-    setStatus('Hráč 2 hraje na šipkách: střelba ' + I.key('fire', 1) + ', míření ' + I.key('aimUp', 1) + ' ' + I.key('aimDown', 1) + ', připraven ' + I.key('ready', 1) + '. Klávesy změníš v Nastavení.');
+    setStatus('Hráč 2 hraje na šipkách: střelba ' + I.key('fire', 1) + ', míření ' + I.key('aimUp', 1) + ' ' + I.key('aimDown', 1) + ', připraven ' + I.key('ready', 1) + '. Klávesy změníš po kliknutí na hráče.');
   });
   elMaps.addEventListener('click', e => { const b = e.target.closest('button[data-map]'); if (b && isHost()) { cfg.map = b.dataset.map; save(); renderLobby(true); } });
   elWins.addEventListener('click', e => { const b = e.target.closest('button[data-wins]'); if (b && isHost()) { cfg.wins = +b.dataset.wins; save(); renderLobby(true); } });

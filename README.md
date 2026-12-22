@@ -34,6 +34,7 @@ Hra začíná v **lobby**:
   **Spustit zápas** jde, až jsou připravení všichni lidé.
 - **Online:** napiš kód místnosti a dej **Hrát online**. Kdo přijde první, je hostitel: nastavuje mapu, pravidla a boty.
   Hostitel spustí zápas, až jsou všichni připravení.
+- **Klávesy hráče** změníš hned u něj: klikni na hráče v lobby, dole je Ovládání.
 - **Nastavení** (vpravo nahoře): hlasitost, přenastavení kláves pro oba hráče, přehled ovládání, test připojení.
 - **Celá obrazovka:** tlačítko vpravo nahoře nebo dole pod hrou.
   Hra musí běžet z internetu, třeba z GitHub Pages (níže).
