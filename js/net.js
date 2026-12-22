@@ -50,13 +50,19 @@
       try {
         const pc = new RTCPeerConnection({ iceServers: FS.ICE_SERVERS });
         pc.createDataChannel('t');
+        var turnErr = '';
         pc.onicecandidate = e => { if (e.candidate && e.candidate.candidate) { const m = / typ (\w+)/.exec(e.candidate.candidate); if (m) kinds.add(m[1]); } };
+        pc.onicecandidateerror = e => { if (/^turns?:/.test(e.url || '')) turnErr = (e.errorCode || '') + ' ' + (e.errorText || ''); };
         await pc.setLocalDescription(await pc.createOffer());
-        await new Promise(r => setTimeout(r, 4000));
+        // počkej, než prohlížeč posbírá všechny cesty (TURN může trvat déle), nejvýš 10 s
+        await new Promise(r => { const t = setTimeout(r, 10000); pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); setTimeout(r, 300); } }; });
         pc.close();
       } catch (e) { line(false, 'Prohlížeč neumí WebRTC.'); return; }
       line(kinds.has('srflx'), kinds.has('srflx') ? 'STUN funguje: přímé spojení je možné, pokud ho nezablokuje síť druhého hráče.' : 'STUN nefunguje: síť blokuje UDP, přímé spojení skoro jistě neprojde.');
-      if (FS.TURN.length) line(kinds.has('relay'), kinds.has('relay') ? 'TURN server funguje: spojení projde i přes přísnou síť.' : 'TURN server je nastavený, ale nedostupný (špatné jméno/heslo nebo blokovaný).');
+      if (FS.TURN.length) line(kinds.has('relay'), kinds.has('relay') ? 'TURN server funguje: spojení projde i přes přísnou síť.'
+        : /401/.test(turnErr) ? 'TURN server odmítl jméno nebo heslo (chyba 401).'
+        : turnErr ? 'TURN server je nedostupný (' + turnErr.trim() + '). Síť ho možná blokuje.'
+        : 'TURN server se neozval (síť ho blokuje, nebo špatné jméno/heslo).');
       else out.push('ℹ TURN server není nastavený (viz README). Bez něj se přes přísné sítě nespojíte.'), say(out.join('\n'));
     },
     // Vrátí objekt sítě: presence(stav), peers(), hostPeer, tick(), leave(), onLost

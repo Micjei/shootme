@@ -79,7 +79,7 @@ window.FS = window.FS || {};
   // expressturn.com nebo metered.ca (Open Relay). Jméno a heslo z jejich stránky doplň do TURN níže.
   FS.TURN = [
     // ExpressTURN (bezplatný účet). Když údaje v dashboardu obnovíš, přepiš je i tady.
-    { urls: ['turn:free.expressturn.com:3478?transport=udp', 'turn:free.expressturn.com:3478?transport=tcp'], username: '000000002113353300', credential: 'syWchZsQHe1HV4e4/HIAd8nTR0w=' }
+    { urls: ['turn:free.expressturn.com:3478?transport=udp', 'turn:free.expressturn.com:3478?transport=tcp'], username: '000000002113353300', credential: 'syWchZsQHe1HV4e4/HlAd8nTR0w=' }
   ];
   FS.ICE_SERVERS = [
     { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
