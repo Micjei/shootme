@@ -26,7 +26,8 @@ Hra má kola s nákupem zbraní, šest map, editor map a vlastní hudbu.
 
 Hra začíná v **lobby**:
 - **Hráči:** klikni na hráče a uprav mu jméno, barvu a vzhled postavy. U botů nastavíš i úroveň (Lehký, Střední, Těžký)
-  a můžeš je odebrat. Tlačítkem **+ Přidat bota** přidáš dalšího, nejvýš 8 hráčů celkem.
+  a můžeš je odebrat. Tlačítkem **+ Přidat bota** přidáš dalšího, nejvýš 4 hráči na mapě. Když se připojí kamarád nebo přidáš druhého hráče, boti uvolní místo.
+- **Starty:** každý hráč začíná kolo na jiném místě, co nejdál od ostatních. Každé kolo se místa prohodí.
 - **Mapa a pravidla:** vybereš mapu, jestli se mají mapy střídat, a kolik vyhraných kol je potřeba na výhru zápasu.
 - **Dva hráči na jednom počítači:** tlačítko **+ Druhý hráč na tomto počítači**. Hráč 1 hraje na WASD + K/M/L,
   hráč 2 na šipkách + `.` `,` `/`. Každý má ve hře svůj obchod a svůj panel se životy.

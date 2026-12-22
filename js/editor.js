@@ -140,8 +140,8 @@
     let s = 0, wt = 0; for (const r of rows) for (const ch of r) { if (ch === 'S') s++; if (ch === '~') wt++; }
     const spots = new FS.Level(current()).spots.length;
     let html = '<p class="stat">Startů <b>' + s + '</b> · míst pro bedny <b>' + spots + '</b> · velikost <b>' + map.w + '×' + map.h + '</b></p>';
-    if (s < 2) html += '<p class="warn">Přidej aspoň 2 starty (S).</p>';
-    else if (s < 6) html += '<p class="warn">Pro víc hráčů doporučuju aspoň 6 startů.</p>';
+    if (s < 4) html += '<p class="warn">Přidej 4 starty (S), pro každého hráče jeden. Dej je daleko od sebe, třeba do rohů.</p>';
+    else html += '<p class="stat">Hra si vybere 4 starty, které jsou nejdál od sebe.</p>';
     const ar = map.w / map.h;
     if (ar > 2.2 || ar < 1.4) html += '<p class="warn">Mapa se ve hře zmenší celá na obrazovku. Nejlépe vypadá poměr jako 48×27 nebo 40×22.</p>';
     $('stats').innerHTML = html;

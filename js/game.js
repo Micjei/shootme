@@ -11,7 +11,7 @@
   const BOTNAMES = ['Rambo', 'Kulka', 'Pepa', 'Šrapnel', 'Bota', 'Ťuťu', 'Bum', 'Zoufalec'];
   const LEVELS = [['easy', 'Lehký'], ['normal', 'Střední'], ['hard', 'Těžký']];
   const BOTSKILL = { easy: { err: .55, fire: .22, think: .5, range: .75 }, normal: { err: .32, fire: .45, think: .32, range: 1 }, hard: { err: .12, fire: .8, think: .2, range: 1.2 } };
-  const BUY = 15, READY_MAX = 40, ROUND_TIME = 150, MAX_PLAYERS = 8;
+  const BUY = 15, READY_MAX = 40, ROUND_TIME = 150, MAX_PLAYERS = 4;
   const HW = 960;
   let W = 960, H = 528, HK = 1, HH = 528;
   const TOPH = 30, BOTH = 44; let OFF = 30; // horní a spodní pruh mimo mapu (v jednotkách HUD)
@@ -70,11 +70,33 @@
   function byId(id) { for (const p of locals) if (p.id === id) return p; for (const p of remotes.values()) if (p.id === id) return p; return null; }
   function vol(x, y) { if (!me || !me.alive) return .7; return clamp(1.1 - Math.hypot(x - me.x, y - me.y) / 900, .15, 1); }
 
+  // 4 startovní místa co nejdál od sebe (vybere se jednou pro mapu)
+  function spawnSet() {
+    if (lv.spawn4) return lv.spawn4;
+    const sp = lv.spawns;
+    if (sp.length <= 4) return (lv.spawn4 = sp.slice());
+    let best = null, bestD = -1, bestSum = -1;
+    const n = sp.length, d = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3);
+    for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) for (let c2 = b + 1; c2 < n; c2++) for (let e = c2 + 1; e < n; e++) {
+      const q = [sp[a], sp[b], sp[c2], sp[e]];
+      let mn = Infinity, sum = 0;
+      for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) { const v = d(q[i], q[j]); mn = Math.min(mn, v); sum += v; }
+      if (mn > bestD + 1 || (Math.abs(mn - bestD) <= 1 && sum > bestSum)) { best = q; bestD = mn; bestSum = sum; }
+    }
+    return (lv.spawn4 = best);
+  }
   function respawn(p) {
-    const others = allPlayers().filter(o => o !== p && o.alive);
-    const sc = lv.spawns.map(s => ({ s, d: others.length ? Math.min(...others.map(o => Math.hypot(o.x - s.x, o.y - s.y))) : Math.random() * 999 }));
-    sc.sort((a, b) => b.d - a.d);
-    const s = sc[Math.floor(Math.random() * Math.min(3, sc.length))].s;
+    const set = spawnSet(), ids = allPlayers().map(o => o.id).sort();
+    let s;
+    if (!fighting() && match) {
+      // každý hráč má v kole své místo; s každým kolem se místa posunou
+      const i = Math.max(0, ids.indexOf(p.id));
+      s = set[(i + match.r) % set.length];
+    } else {
+      const others = allPlayers().filter(o => o !== p && o.alive);
+      const sc = set.map(q => ({ q, d: others.length ? Math.min(...others.map(o => Math.hypot(o.x - q.x, o.y - q.y))) : Math.random() }));
+      sc.sort((a, b) => b.d - a.d); s = sc[0].q;
+    }
     const sec = p.secBought || 'pistol';
     Object.assign(p, { x: s.x, y: s.y, vx: 0, vy: 0, hp: 100, armor: p.armorMax, alive: true, inv: 0,
       prim: p.bought, primAmmo: p.bought ? GUNS[p.bought].ammo : 0, sec, secAmmo: GUNS[sec].ammo, slot: p.bought ? 'prim' : 'sec',
@@ -249,6 +271,11 @@
   }
   function canBuy(p, id) { return !!match && match.ph === 'buy' && p.alive && p.money >= FS.itemInfo(id).price && !owned(p, id); }
   function buy(p, id) {
+    const ok = buyItem(p, id);
+    if (ok && mode === 'play') renderShops(true);
+    return ok;
+  }
+  function buyItem(p, id) {
     if (!canBuy(p, id)) { if (p === me) AU.sfx('nope'); return false; }
     const inf = FS.itemInfo(id); p.money -= inf.price;
     if (inf.gun && inf.slot === 'prim') { p.bought = id; p.prim = id; p.primAmmo = GUNS[id].ammo; p.slot = 'prim'; }
@@ -286,18 +313,21 @@
       const has = [p.bought && GUNS[p.bought].n, p.secBought && GUNS[p.secBought].n, p.armorMax >= 100 ? 'Těžká vesta' : p.armorMax ? 'Vesta' : '', p.nadeBuy ? 'Granáty ×' + p.nadeBuy : '', p.boots ? 'Boty' : ''].filter(Boolean);
       const nav = pl === 0 ? 'Čísla vybírají, 0 zpět' : I.key('aimUp', 1) + ' ' + I.key('aimDown', 1) + ' pohyb, ' + I.key('fire', 1) + ' vybrat, ' + I.key('swap', 1) + ' zpět';
       return '<div class="shop"><div class="shop-head"><span class="shop-who"><i style="background:' + p.col + '"></i>' + esc(p.name) + '</span><span class="shop-money">$' + p.money + '</span></div>' +
-        '<div class="shop-time"><b>' + fmt(match.t) + '</b><div class="bar"><div style="width:' + clamp(match.t / BUY * 100, 0, 100).toFixed(1) + '%"></div></div>' +
+        '<div class="shop-time"><b class="st-t"></b><div class="bar"><div class="st-bar"></div></div>' +
         '<button type="button" class="btn' + (r ? ' on' : '') + '" data-ready="' + pl + '">' + (r ? 'Připraven ✓' : 'Připraven (' + esc(I.key('ready', pl)) + ')') + '</button></div>' +
-        '<div class="shop-body"><div class="shop-cats">' + FS.SHOP_CATS.map((c2, i) => '<button type="button" data-pl="' + pl + '" data-c="' + i + '" aria-pressed="' + (i === sh.cat) + '"' + (sh.stage === 'cat' && sh.idx === i ? ' class="cur"' : '') + '><kbd>' + (pl === 0 ? i + 1 : '') + '</kbd>' + esc(c2.n) + '</button>').join('') + '</div>' +
+        '<div class="shop-body"><div class="shop-cats">' + FS.SHOP_CATS.map((c2, i) => '<button type="button" data-pl="' + pl + '" data-c="' + i + '" aria-pressed="' + (i === sh.cat) + '"' + (sh.stage === 'cat' && sh.idx === i ? ' class="cur"' : '') + '><kbd>' + (pl === 0 ? i + 1 : '') + '</kbd>' + esc(c2.n) + (c2.items.some(id => owned(p, id)) ? ' <em class="cat-own">✓</em>' : '') + '</button>').join('') + '</div>' +
         '<div class="shop-items">' + cat.items.map((id, i) => {
           const inf = FS.itemInfo(id), own = owned(p, id), poor = !own && p.money < inf.price;
           const cls = [own ? 'own' : '', sh.stage === 'item' && sh.idx === i ? 'cur' : ''].filter(Boolean).join(' ');
-          return '<button type="button" data-pl="' + pl + '" data-i="' + id + '"' + (canBuy(p, id) ? '' : ' disabled') + (cls ? ' class="' + cls + '"' : '') + '><kbd>' + (pl === 0 && sh.stage === 'item' ? i + 1 : '') + '</kbd><span><span class="sn">' + esc(inf.n) + '</span><small' + (poor ? ' class="poor"' : '') + '>' + esc(own ? 'Už máš' : (inf.d || '') + (poor ? ' · chybí $' + (inf.price - p.money) : '')) + '</small></span><span class="sp' + (poor ? ' poor' : '') + '">$' + inf.price + '</span></button>';
+          return '<button type="button" data-pl="' + pl + '" data-i="' + id + '"' + (canBuy(p, id) ? '' : ' disabled') + (cls ? ' class="' + cls + '"' : '') + '><kbd>' + (pl === 0 && sh.stage === 'item' ? i + 1 : '') + '</kbd><span><span class="sn">' + esc(inf.n) + '</span><small' + (poor ? ' class="poor"' : '') + '>' + esc(own ? 'Už to máš' : (inf.d || '') + (poor ? ' · chybí $' + (inf.price - p.money) : '')) + '</small></span><span class="sp' + (poor ? ' poor' : '') + '">' + (own ? '✓ Koupeno' : '$' + inf.price) + '</span></button>';
         }).join('') + '</div></div>' +
         '<div class="shop-foot">Máš: ' + esc(has.join(', ') || 'jen pistoli') + ' · ' + esc(nav) + ' · ' + esc(I.key('shop', pl)) + ' zavře</div></div>';
     }).join('');
-    if (!force && html === shopsEl.dataset.key) return;
-    shopsEl.dataset.key = html; shopsEl.innerHTML = html; shopsEl.classList.toggle('dual', dual);
+    if (force || html !== shopsEl.dataset.key) { shopsEl.dataset.key = html; shopsEl.innerHTML = html; shopsEl.classList.toggle('dual', dual); }
+    // odpočet se mění jen v textu, aby se tlačítka pod myší nepřekreslovala
+    const tt = fmt(match.t), bw = clamp(match.t / BUY * 100, 0, 100).toFixed(1) + '%';
+    for (const el of shopsEl.querySelectorAll('.st-t')) if (el.textContent !== tt) el.textContent = tt;
+    for (const el of shopsEl.querySelectorAll('.st-bar')) el.style.width = bw;
   }
   shopsEl.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -455,7 +485,7 @@
     me = mkPlayer({ id: meCfg.id, name: meCfg.name, col: meCfg.col, look: meCfg.look });
     locals = [me];
     if (cfg.local2) locals.push(mkPlayer({ id: cfg.local2.id, name: cfg.local2.name, col: cfg.local2.col, look: cfg.local2.look, pl: 1 }));
-    for (const b of cfg.bots) locals.push(mkPlayer({ id: b.id, name: b.name, col: b.col, look: b.look, lv: b.lv, bot: true }));
+    for (const b of activeBots()) locals.push(mkPlayer({ id: b.id, name: b.name, col: b.col, look: b.look, lv: b.lv, bot: true }));
     bullets = []; parts = []; feed = []; pops = []; seq = 0; evq = []; items = []; drops = []; hiddenItems.clear();
     match = newMatch(); seenR = -1; seenPh = null;
     enterPlay();
@@ -492,7 +522,7 @@
   function lobbyState() { return { id: meCfg.id, n: meCfg.name, c: meCfg.col, lk: meCfg.look, lr: lobbyReady ? 1 : 0, lobby: 1 }; }
   function hostLobbyInfo() {
     const m = findMap(cfg.map);
-    const bots = cfg.bots.map(b => ({ id: b.id, n: b.name, c: b.col, lk: b.look, lv: b.lv }));
+    const bots = activeBots().map(b => ({ id: b.id, n: b.name, c: b.col, lk: b.look, lv: b.lv }));
     if (cfg.local2) bots.unshift({ id: cfg.local2.id, n: cfg.local2.name, c: cfg.local2.col, lk: cfg.local2.look, h: 1, r: lobbyReady2 ? 1 : 0 });
     return { map: cfg.map, mn: m.name, rot: cfg.rot ? 1 : 0, wins: cfg.wins, lr: lobbyReady ? 1 : 0, bots };
   }
@@ -915,11 +945,14 @@
   const elPlayers = $('players'), elMaps = $('mapGrid'), elWins = $('winsSeg'), chkRot = $('chkRot'), st = $('st');
   const setStatus = t => { st.textContent = t; };
   const isHost = () => !online || (net && net.host);
+  // na mapě jsou nejvýš 4 hráči: boti doplní jen volná místa po lidech
+  function humanCount() { return 1 + (cfg.local2 ? 1 : 0) + (online ? lobbyPeers.filter(p => p.id !== meCfg.id).length : 0); }
+  function activeBots() { return cfg.bots.slice(0, Math.max(0, MAX_PLAYERS - humanCount())); }
   function lobbyList() {
     const list = [{ id: meCfg.id, name: meCfg.name, col: meCfg.col, look: meCfg.look, bot: false, ready: lobbyReady, me: true, local: 0, editable: true, role: (online ? (net && net.host ? 'Ty · hostitel' : 'Ty') : 'Ty') + (cfg.local2 && isHost() ? ' · hráč 1' : '') }];
     if (cfg.local2 && isHost()) list.push({ id: cfg.local2.id, name: cfg.local2.name, col: cfg.local2.col, look: cfg.local2.look, bot: false, ready: lobbyReady2, local: 1, editable: true, role: 'Hráč 2 · tento počítač', removable: true });
     if (online) for (const p of lobbyPeers) if (p.id !== meCfg.id) list.push({ id: p.id, name: p.n, col: p.c, look: p.lk, bot: false, ready: p.lr || p.inGame, editable: false, role: p.host ? 'Hostitel' : 'Kamarád online' });
-    const bots = isHost() ? cfg.bots : (hostL && Array.isArray(hostL.bots) ? hostL.bots.slice(0, 8).map(b => ({ id: String(b.id), name: String(b.n || 'Bot').slice(0, 14), col: safeCol(b.c), look: FS.safeLook(b.lk), lv: BOTSKILL[b.lv] ? b.lv : 'normal', h: !!b.h, r: !!b.r })) : []);
+    const bots = isHost() ? activeBots() : (hostL && Array.isArray(hostL.bots) ? hostL.bots.slice(0, MAX_PLAYERS).map(b => ({ id: String(b.id), name: String(b.n || 'Bot').slice(0, 14), col: safeCol(b.c), look: FS.safeLook(b.lk), lv: BOTSKILL[b.lv] ? b.lv : 'normal', h: !!b.h, r: !!b.r })) : []);
     for (const b of bots) {
       if (!isHost() && hostL && b.h) { list.push({ id: b.id, name: b.name, col: b.col, look: b.look, bot: false, ready: !!b.r, editable: false, role: 'Hostitel · hráč 2' }); continue; }
       list.push({ id: b.id, name: b.name, col: b.col, look: b.look, bot: true, lv: b.lv, ready: true, editable: isHost(), role: 'Bot', removable: true });
@@ -931,34 +964,44 @@
     if (mode !== 'lobby') return;
     const list = lobbyList(), host = isHost();
     const lvName = id => (LEVELS.find(l => l[0] === id) || LEVELS[1])[1];
-    let html = list.map(p => {
+    const badgeOf = p => p.local !== undefined
+      ? '<button type="button" class="badge' + (p.ready ? ' ok' : '') + '" data-ready="' + p.local + '">' + (p.ready ? 'Připraven ✓' : 'Připraven? (' + esc(I.key('ready', p.local)) + ')') + '</button>'
+      : '<span class="badge' + (p.ready ? ' ok' : '') + '">' + (p.ready ? 'Připraven' : 'Čeká') + '</span>';
+    // 4 místa na mapě: karty hráčů a volná místa
+    let html = '<div class="slots">' + list.slice(0, MAX_PLAYERS).map((p, i) => {
       const open = openId === p.id && p.editable;
-      const badge = p.local !== undefined
-        ? '<button type="button" class="badge' + (p.ready ? ' ok' : '') + '" data-ready="' + p.local + '">' + (p.ready ? 'Připraven ✓' : 'Připraven? (' + esc(I.key('ready', p.local)) + ')') + '</button>'
-        : '<span class="badge' + (p.ready ? ' ok' : '') + '">' + (p.ready ? 'Připraven' : 'Čeká') + '</span>';
-      let h = '<div class="pl' + (open ? ' open' : '') + '"><div class="pl-top"><button type="button" class="pl-row" data-open="' + esc(p.id) + '"' + (p.editable ? '' : ' disabled') + '>' +
-        '<span class="fig" data-fig="' + esc(p.col) + '|' + p.look + '|2"></span>' +
-        '<span><span class="pl-name">' + esc(p.name) + '</span><span class="pl-sub">' + esc(p.role) + ' · ' + FS.lookName(p.look) + '</span></span>' +
-        '<span class="pl-sub">' + (p.bot ? 'Úroveň: ' + lvName(p.lv) : '') + '</span></button>' + badge + '</div>';
-      if (open) {
-        h += '<div class="pl-edit">' +
-          '<label>Jméno<input type="text" maxlength="14" data-name="' + esc(p.id) + '" value="' + esc(p.name) + '"></label>' +
-          '<div class="fld">Barva<div class="sw">' + FS.COLORS.map(col => '<button type="button" data-col="' + col + '" data-for="' + esc(p.id) + '" style="background:' + col + '" aria-label="Barva ' + col + '" aria-pressed="' + (col === p.col) + '"></button>').join('') + '</div></div>' +
-          '<div class="fld full">Vzhled<div class="looks">' + FS.LOOKS.map(l => '<button type="button" data-look="' + l.id + '" data-for="' + esc(p.id) + '" aria-pressed="' + (l.id === p.look) + '"><span data-fig="' + esc(p.col) + '|' + l.id + '|1.5"></span>' + l.n + '</button>').join('') + '</div></div>';
-        if (p.bot) h += '<div class="fld">Úroveň bota<div class="seg">' + LEVELS.map(([id, n]) => '<button type="button" data-lv="' + id + '" data-for="' + esc(p.id) + '" aria-pressed="' + (id === p.lv) + '">' + n + '</button>').join('') + '</div></div>';
-        if (p.local !== undefined) h += '<div class="fld full"><span class="khead">Ovládání <span>klikni na klávesu a stiskni novou · Esc zruší · Backspace vymaže</span><button type="button" class="linkbtn" data-kreset="' + p.local + '">Výchozí</button></span>' + I.inlineHtml(p.local) + '</div>';
-        if (p.removable) h += '<div class="fld"><span>&nbsp;</span><button type="button" class="btn sec" data-rm="' + esc(p.id) + '">' + (p.bot ? 'Odebrat bota' : 'Odebrat hráče 2') + '</button></div>';
-        h += '</div>';
-      }
-      return h + '</div>';
+      return '<div class="slot' + (open ? ' open' : '') + '" style="--pc:' + esc(p.col) + '">' +
+        '<button type="button" class="slot-main" data-open="' + esc(p.id) + '"' + (p.editable ? '' : ' disabled') + '>' +
+        '<span class="slot-no">' + (i + 1) + '</span><span class="fig big" data-fig="' + esc(p.col) + '|' + p.look + '|3"></span>' +
+        '<span class="slot-info"><span class="pl-name">' + esc(p.name) + '</span><span class="pl-sub">' + esc(p.role) + '</span>' +
+        '<span class="pl-sub">' + FS.lookName(p.look) + (p.bot ? ' · ' + lvName(p.lv) : '') + '</span>' +
+        (p.editable ? '<span class="slot-edit">' + (open ? 'Zavřít úpravy' : 'Upravit') + '</span>' : '') + '</span></button>' +
+        '<div class="slot-badge">' + badgeOf(p) + '</div></div>';
     }).join('');
+    for (let i = list.length; i < MAX_PLAYERS; i++) {
+      html += '<div class="slot empty"><span class="slot-no">' + (i + 1) + '</span><span class="empty-t">Volné místo</span>' +
+        (host ? '<div class="empty-btns"><button type="button" class="btn sec" data-add="bot">+ Bot</button>' + (!cfg.local2 ? '<button type="button" class="btn sec" data-add="local">+ Hráč 2 na tomto počítači</button>' : '') + '</div>' : '<span class="pl-sub">Čeká na kamaráda</span>') + '</div>';
+    }
+    html += '</div>';
+    const op = list.find(p => p.id === openId && p.editable);
+    if (op) {
+      const p = op;
+      let h = '<div class="pl-edit" style="--pc:' + esc(p.col) + '"><div class="edit-title">Upravuješ: <b>' + esc(p.name) + '</b><button type="button" class="linkbtn" data-open="' + esc(p.id) + '">Hotovo</button></div>' +
+        '<label>Jméno<input type="text" maxlength="14" data-name="' + esc(p.id) + '" value="' + esc(p.name) + '"></label>' +
+        '<div class="fld">Barva<div class="sw">' + FS.COLORS.map(col => '<button type="button" data-col="' + col + '" data-for="' + esc(p.id) + '" style="background:' + col + '" aria-label="Barva ' + col + '" aria-pressed="' + (col === p.col) + '"></button>').join('') + '</div></div>' +
+        '<div class="fld full">Vzhled<div class="looks">' + FS.LOOKS.map(l => '<button type="button" data-look="' + l.id + '" data-for="' + esc(p.id) + '" aria-pressed="' + (l.id === p.look) + '"><span data-fig="' + esc(p.col) + '|' + l.id + '|1.5"></span>' + l.n + '</button>').join('') + '</div></div>';
+      if (p.bot) h += '<div class="fld">Úroveň bota<div class="seg">' + LEVELS.map(([id, n]) => '<button type="button" data-lv="' + id + '" data-for="' + esc(p.id) + '" aria-pressed="' + (id === p.lv) + '">' + n + '</button>').join('') + '</div></div>';
+      if (p.local !== undefined) h += '<div class="fld full"><span class="khead">Ovládání <span>klikni na klávesu a stiskni novou · Esc zruší · Backspace vymaže</span><button type="button" class="linkbtn" data-kreset="' + p.local + '">Výchozí</button></span>' + I.inlineHtml(p.local) + '</div>';
+      if (p.removable) h += '<div class="fld"><span>&nbsp;</span><button type="button" class="btn sec" data-rm="' + esc(p.id) + '">' + (p.bot ? 'Odebrat bota' : 'Odebrat hráče 2') + '</button></div>';
+      html += h + '</div>';
+    }
     if (force || html !== lastLobbyHtml) {
       lastLobbyHtml = html; elPlayers.innerHTML = html;
       for (const el of elPlayers.querySelectorAll('[data-fig]')) { const [col, look, s] = el.dataset.fig.split('|'); el.appendChild(FS.figureCanvas(col, look, +s)); }
     }
     $('plTitle').textContent = 'Hráči ' + list.length + '/' + MAX_PLAYERS;
     $('bAddBot').hidden = !host || list.length >= MAX_PLAYERS;
-    $('bAddLocal').hidden = !host || !!cfg.local2 || list.length >= MAX_PLAYERS;
+    $('bAddLocal').hidden = !host || !!cfg.local2 || humanCount() >= MAX_PLAYERS;
     I.names = [meCfg.name, cfg.local2 ? cfg.local2.name : 'Hráč 2'];
     // mapa a pravidla
     const curMap = host ? cfg.map : (hostL && hostL.map) || '';
@@ -1005,7 +1048,13 @@
   I.onChange = () => renderLobby(true);
   elPlayers.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.open !== undefined) { openId = openId === b.dataset.open ? null : b.dataset.open; renderLobby(true); return; }
+    if (b.dataset.open !== undefined) {
+      openId = openId === b.dataset.open ? null : b.dataset.open; renderLobby(true);
+      const ed = elPlayers.querySelector('.pl-edit'); if (ed && ed.scrollIntoView) ed.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      else elPlayers.scrollTop = 0;
+      return;
+    }
+    if (b.dataset.add) { $(b.dataset.add === 'bot' ? 'bAddBot' : 'bAddLocal').click(); return; }
     if (b.dataset.ka) { I.waiting = { pl: +b.dataset.kpl, a: b.dataset.ka, i: +b.dataset.ki }; renderLobby(true); return; }
     if (b.dataset.kreset !== undefined) { I.reset(+b.dataset.kreset); renderLobby(true); return; }
     if (b.dataset.ready !== undefined) { if (b.dataset.ready === '1') lobbyReady2 = !lobbyReady2; else lobbyReady = !lobbyReady; renderLobby(true); return; }
@@ -1029,7 +1078,7 @@
     cfg.bots.push(b); openId = b.id; save(); renderLobby(true);
   });
   $('bAddLocal').addEventListener('click', () => {
-    if (!isHost() || cfg.local2 || lobbyList().length >= MAX_PLAYERS) return;
+    if (!isHost() || cfg.local2 || humanCount() >= MAX_PLAYERS) return;
     const usedC = new Set([meCfg.col, ...cfg.bots.map(b => b.col)]);
     cfg.local2 = { id: 'h2' + uid(), name: 'Hráč 2', col: FS.COLORS.find(x => !usedC.has(x)) || '#ff5a3c', look: 'kovboj' };
     openId = cfg.local2.id; lobbyReady2 = false; save(); renderLobby(true);
