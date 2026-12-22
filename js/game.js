@@ -14,6 +14,8 @@
   const BUY = 15, READY_MAX = 40, ROUND_TIME = 150, MAX_PLAYERS = 8;
   const HW = 960;
   let W = 960, H = 528, HK = 1, HH = 528;
+  const TOPH = 30, BOTH = 44; let OFF = 30; // horní a spodní pruh mimo mapu (v jednotkách HUD)
+  let quitOpen = false;
 
   // ---------- stav ----------
   let lv = null, tilesCv = null, bgCv = null, waterCv = null, mapHash = '';
@@ -44,9 +46,9 @@
   function loadMap(m) {
     m = FS.normalizeMap(m);
     lv = new FS.Level(m); lv.mapObj = m;
-    W = lv.pw; H = lv.ph; HK = W / HW; HH = H / HK;
-    cv.width = W; cv.height = H;
-    stage.style.setProperty('--ar', (W / H).toFixed(4));
+    W = lv.pw; H = lv.ph; HK = W / HW; OFF = Math.round(TOPH * HK);
+    cv.width = W; cv.height = H + OFF + Math.round(BOTH * HK); HH = cv.height / HK;
+    stage.style.setProperty('--ar', (cv.width / cv.height).toFixed(4));
     tilesCv = lv.renderTiles(document); waterCv = lv.renderWater(document); bgCv = FS.renderBackground(document, lv.theme, W, H);
     mapHash = hashMap(m); bullets = []; items = []; drops = []; hiddenItems.clear();
     if (mode === 'play') AU.music(lv.theme.music);
@@ -338,7 +340,7 @@
 
   // ---------- ovládání ----------
   function humanInput(p, dt) {
-    const pl = p.pl || 0, A = a => I.act(a, pl);
+    const pl = p.pl || 0, A = a => !quitOpen && I.act(a, pl);
     const l = A('left'), r = A('right');
     if (pl === 0 && (A('aimUp') || A('aimDown') || A('fire'))) kbAim = true;
     if (l && !r) p.face = -1; else if (r && !l) p.face = 1;
@@ -649,6 +651,15 @@
   }
 
   // ---------- kreslení hry ----------
+  // stín pod postavou na nejbližší zemi (lehký 3D dojem)
+  function groundShadow(x, y) {
+    const cx = Math.floor(x / T); let cy = Math.floor((y + 1) / T), k = 0, gy = -1;
+    for (; k < 7; k++, cy++) { const t = lv.tile(cx, cy); if (t === '#' || t === '=' || t === 'x') { gy = cy * T; break; } }
+    if (gy < 0) return;
+    const d = Math.max(0, gy - y), a = .4 * Math.max(0, 1 - d / 160), r = 10 * Math.max(.45, 1 - d / 200);
+    if (a < .03) return;
+    c.fillStyle = 'rgba(0,0,0,' + a.toFixed(2) + ')'; c.beginPath(); c.ellipse(x + 2, gy + 1, r, 3, 0, 0, 7); c.fill();
+  }
   function drawPlayer(p, isMe) {
     if (!p.alive) return;
     if (p.inv > 0 && fighting() && Math.floor(now() / 90) % 2) c.globalAlpha = .45;
@@ -656,6 +667,7 @@
     if (p.auth && p.buffs.dmg > 0) { c.fillStyle = 'rgba(255,90,60,.35)'; c.beginPath(); c.arc(x, y - 12, 18, 0, 7); c.fill(); }
     if (p.auth && p.buffs.speed > 0) { c.fillStyle = 'rgba(58,214,196,.5)'; c.fillRect(x - 14 * f - 4, y - 16, 6, 2); c.fillRect(x - 14 * f - 8, y - 10, 8, 2); }
     const walk = Math.abs(p.vx) > 20 && p.onG !== false ? Math.round(Math.sin(p.x * .25) * 1.5) : 0;
+    groundShadow(p.x, p.y);
     FS.drawFigure(c, x, y, p.col, p.look, f, 1, { flash: p.flash > 0, armor: p.armor > 0, walk });
     const g = gunOf(p), d = GUNS[g];
     c.save(); c.translate(x, y - 14); c.rotate(p.aim); if (Math.cos(p.aim) < 0) c.scale(1, -1);
@@ -690,7 +702,10 @@
   function render() {
     if (!lv || mode !== 'play') return;
     const t = now();
+    c.fillStyle = '#140d1e'; c.fillRect(0, 0, cv.width, cv.height);
     c.save();
+    c.translate(0, OFF);
+    c.beginPath(); c.rect(0, 0, W, H); c.clip();
     c.drawImage(bgCv, 0, 0);
     if (shake > 0) c.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
     c.drawImage(tilesCv, 0, 0);
@@ -884,7 +899,8 @@
   function frame(t) {
     const dt = Math.min(.1, (t - last) / 1000); last = t;
     if (mode === 'play' && lv) {
-      acc += dt; while (acc >= STEP) { update(STEP); acc -= STEP; }
+      if (quitOpen && !online) acc = 0;
+      else { acc += dt; while (acc >= STEP) { update(STEP); acc -= STEP; } }
       sendState(); I.edges.clear();
       uiTick += dt; if (uiTick > .1) { uiTick = 0; renderShops(); }
       if (match && match.ph === 'buy' && match.t < 3.5 && Math.ceil(match.t) !== lastTick) { lastTick = Math.ceil(match.t); AU.sfx('tick'); }
@@ -1066,6 +1082,11 @@
 
   // klávesy
   I.onKey = e => {
+    if (mode === 'play' && quitOpen) {
+      if (e.code === 'Escape') closeQuit();
+      else if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault && e.preventDefault(); closeQuit(); leaveMatch(); }
+      return;
+    }
     if (mode !== 'play') {
       const tag = e.target && e.target.tagName;
       if (tag === 'INPUT' && e.target.id === 'code' && e.key === 'Enter') { $('bOn').click(); return; }
@@ -1075,17 +1096,23 @@
       else if (cfg.local2 && isHost() && I.binds[1].ready.includes(e.code)) { e.preventDefault && e.preventDefault(); lobbyReady2 = !lobbyReady2; renderLobby(true); }
       return;
     }
-    if (e.code === 'Escape') { if (shopOpenFor(me)) { if (me.sh.stage === 'item') shopKeyPress(me, 0); else { me.sh.open = false; renderShops(true); } } else leaveMatch(); return; }
+    if (e.code === 'Escape') { if (shopOpenFor(me)) { if (me.sh.stage === 'item') shopKeyPress(me, 0); else { me.sh.open = false; renderShops(true); } } else openQuit(); return; }
     if (shopOpenFor(me) && e.code === 'Backspace') { shopKeyPress(me, 0); return; }
     const dg = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
     if (dg && shopOpenFor(me)) shopKeyPress(me, +dg[1]);
   };
+  const quitEl = $('quit');
+  function openQuit() { quitOpen = true; quitEl.hidden = false; I.clear(); mouse.down = false; $('bQuitYes').focus(); $('quitNote').textContent = online ? 'Online hra mezitím běží dál.' : 'Hra je pozastavená.'; }
+  function closeQuit() { quitOpen = false; quitEl.hidden = true; I.clear(); cv.focus(); }
+  $('bQuitYes').addEventListener('click', () => { closeQuit(); leaveMatch(); });
+  $('bQuitNo').addEventListener('click', closeQuit);
   function leaveMatch() {
+    quitOpen = false; quitEl.hidden = true;
     // Esc: offline i hostitel ukončí zápas, klient se odpojí
     if (online && net && !net.host) leaveNet();
     match = null; locals = []; me = null; toLobby();
   }
-  function mpos(e) { const r = cv.getBoundingClientRect(); mouse.x = (e.clientX - r.left) * cv.width / r.width; mouse.y = (e.clientY - r.top) * cv.height / r.height; }
+  function mpos(e) { const r = cv.getBoundingClientRect(); mouse.x = (e.clientX - r.left) * cv.width / r.width; mouse.y = (e.clientY - r.top) * cv.height / r.height - OFF; }
   cv.addEventListener('mousemove', e => { const ox = mouse.x, oy = mouse.y; mpos(e); if (Math.hypot(mouse.x - ox, mouse.y - oy) > 4) kbAim = false; });
   cv.addEventListener('mousedown', e => { if (e.button === 0) { mpos(e); mouse.down = true; kbAim = false; e.preventDefault(); } });
   addEventListener('mouseup', () => { mouse.down = false; });

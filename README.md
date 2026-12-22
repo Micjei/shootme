@@ -48,6 +48,8 @@ Hra začíná v **lobby**:
 
 Zápas vyhraje, kdo první získá nastavený počet vyhraných kol. Pak se všichni vrátí do lobby.
 
+Životy, zbraň a peníze jsou v pruhu pod mapou, takže nic nezakrývají. Esc se nejdřív zeptá, jestli chceš zápas ukončit (offline se hra mezitím pozastaví).
+
 Nahoře je jen tenký pruh s hráči: barva, jméno, vyhraná kola (žluté tečky) a v boji malý pruh životů.
 Mrtví jsou šedí a přeškrtnutí.
 
@@ -99,7 +101,7 @@ Ve vodě se plave: drž skok a stoupáš, u hladiny vyskočíš ven. Láva a bod
 | připraven | R | Enter |
 | obchod | B | `\` |
 | tabulka skóre | Tab | — |
-| zpět do lobby | Esc | — |
+| ukončit zápas (zeptá se) | Esc | — |
 
 V obchodě hráč 1 vybírá čísly nebo myší, hráč 2 šipkami nahoru/dolů a střelbou.
 Myš jde použít taky.

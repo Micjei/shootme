@@ -156,6 +156,26 @@
       if (t === 'T') drawTree(b, th, px, py, x, y);
       else if (t === 'L') drawLamp(b, th, px, py);
     }
+    // 3a) lehký 3D dojem: stín pod bloky, horní a boční stěna (hloubka D)
+    const D = 5, solid = (x, y) => !!SOLID[raw(x, y)];
+    const quad = (pts, col) => { b.fillStyle = col; b.beginPath(); b.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) b.lineTo(pts[i], pts[i + 1]); b.closePath(); b.fill(); };
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const t = raw(x, y), px = x * T, py = y * T;
+      if (SOLID[t] && !solid(x, y + 1) && raw(x, y + 1) !== '=') { b.fillStyle = 'rgba(0,0,0,.26)'; b.fillRect(px + 3, py + T, T, 6); b.fillStyle = 'rgba(0,0,0,.12)'; b.fillRect(px + 3, py + T + 6, T, 4); }
+      if (t === '=' && raw(x, y + 1) !== '=' && !solid(x, y + 1)) { b.fillStyle = 'rgba(0,0,0,.18)'; b.fillRect(px + 3, py + 11, T, 5); }
+    }
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const t = raw(x, y), px = x * T, py = y * T;
+      if (t === '#' || t === 'x') {
+        const top = t === 'x' ? '#c08a55' : th.top, side = t === 'x' ? '#5a3a1c' : th.solid;
+        if (!solid(x, y - 1)) quad([px, py, px + T, py, px + T + D, py - D, px + D, py - D], top);
+        if (!solid(x + 1, y)) { quad([px + T, py, px + T + D, py - D, px + T + D, py + T - D, px + T, py + T], side); quad([px + T, py, px + T + D, py - D, px + T + D, py + T - D, px + T, py + T], 'rgba(0,0,0,.38)'); }
+      } else if (t === '=') {
+        quad([px, py, px + T, py, px + T + 4, py - 4, px + 4, py - 4], th.plat);
+        quad([px, py, px + T, py, px + T + 4, py - 4, px + 4, py - 4], 'rgba(255,255,255,.22)');
+        if (raw(x + 1, y) !== '=') { quad([px + T, py, px + T + 4, py - 4, px + T + 4, py + 4, px + T, py + 8], th.plat); quad([px + T, py, px + T + 4, py - 4, px + T + 4, py + 4, px + T, py + 8], 'rgba(0,0,0,.4)'); }
+      }
+    }
     // 3) pevné a nebezpečné dlaždice
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
       const t = raw(x, y), px = x * T, py = y * T;
@@ -163,7 +183,8 @@
         b.fillStyle = th.solid; b.fillRect(px, py, T, T);
         b.fillStyle = th.line; b.fillRect(px, py + T / 2, T, 1);
         b.fillRect(px + ((y % 2) ? 6 : 16), py, 1, T / 2); b.fillRect(px + ((y % 2) ? 16 : 6), py + T / 2, 1, T / 2);
-        if (y > 0 && !SOLID[raw(x, y - 1)]) { b.fillStyle = th.top; b.fillRect(px, py, T, 4); b.fillStyle = th.topD; b.fillRect(px, py + 4, T, 2); }
+        if (y > 0 && !SOLID[raw(x, y - 1)]) { b.fillStyle = th.topD; b.fillRect(px, py, T, 2); }
+        if (!SOLID[raw(x - 1, y)]) { b.fillStyle = 'rgba(255,255,255,.08)'; b.fillRect(px, py, 2, T); }
       } else if (t === 'x') {
         b.fillStyle = '#9a6a3a'; b.fillRect(px, py, T, T);
         b.fillStyle = '#6b4520'; b.fillRect(px, py, T, 3); b.fillRect(px, py + T - 3, T, 3); b.fillRect(px, py, 3, T); b.fillRect(px + T - 3, py, 3, T);

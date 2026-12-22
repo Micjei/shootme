@@ -159,3 +159,16 @@ button.badge{cursor:pointer;min-height:36px}button.badge:not(.ok){border-color:v
 .help li b{flex:0 0 8.5em;color:var(--ink)}
 .help li span{color:var(--mut)}
 .help p{margin:0 0 8px;color:var(--mut);font-size:15px}
+
+/* dotaz na ukončení zápasu */
+.quit{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,6,16,.55);z-index:5}
+.quit-card{background:var(--card);border:2px solid var(--gold);border-radius:16px;padding:22px 26px;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.5);width:min(420px,90%)}
+.quit-card h2{font:16px/1.6 'Press Start 2P',monospace;color:#fff;margin:0 0 8px;font-weight:400}
+.quit-card .row{justify-content:center;gap:12px;margin-top:14px}
+
+/* mírně 3D vzhled tlačítek a karet */
+.btn,.row button,button.badge,.looks button,.seg button,#mapGrid button,.kr button,.shop-cats button,.shop-items button{box-shadow:0 3px 0 rgba(0,0,0,.38);transition:transform .06s,box-shadow .06s}
+.btn:active,.row button:active,button.badge:active,.looks button:active,.seg button:active,#mapGrid button:active,.kr button:active,.shop-cats button:active,.shop-items button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.38)}
+.btn:disabled,.row button:disabled{box-shadow:none}
+.pl,.panel,.shop,.modal-card,.lb-foot{box-shadow:0 5px 0 rgba(0,0,0,.28),0 12px 24px rgba(0,0,0,.25)}
+#stage{box-shadow:0 0 0 2px var(--line),0 8px 0 rgba(0,0,0,.35),0 20px 40px rgba(0,0,0,.45)}

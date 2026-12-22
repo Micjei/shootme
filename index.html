@@ -4,7 +4,7 @@
 <title>Přátelská přestřelka</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head><body>
 
 <!-- ============ LOBBY ============ -->
@@ -100,16 +100,23 @@
   <div id="stage">
     <canvas id="cv" width="960" height="528" aria-label="Herní plocha"></canvas>
     <div id="shops"></div>
+    <div id="quit" class="quit" hidden role="dialog" aria-modal="true" aria-labelledby="quitTitle">
+      <div class="quit-card">
+        <h2 id="quitTitle">Ukončit zápas?</h2>
+        <p id="quitNote" class="muted small">Hra je pozastavená.</p>
+        <div class="row"><button id="bQuitNo" type="button" class="btn sec">Hrát dál (Esc)</button><button id="bQuitYes" type="button" class="btn">Ukončit (Enter)</button></div>
+      </div>
+    </div>
   </div>
-  <p class="gamehint muted small">Esc: zpět do lobby · Tab: skóre · <button class="linkbtn fsbtn">Celá obrazovka</button></p>
+  <p class="gamehint muted small">Esc: ukončit zápas · Tab: skóre · <button class="linkbtn fsbtn">Celá obrazovka</button></p>
 </section>
 
-<script src="js/config.js?v=8"></script>
-<script src="js/engine.js?v=8"></script>
-<script src="js/maps.js?v=8"></script>
-<script src="js/figures.js?v=8"></script>
-<script src="js/audio.js?v=8"></script>
-<script src="js/input.js?v=8"></script>
-<script src="js/net.js?v=8"></script>
-<script src="js/game.js?v=8"></script>
+<script src="js/config.js?v=9"></script>
+<script src="js/engine.js?v=9"></script>
+<script src="js/maps.js?v=9"></script>
+<script src="js/figures.js?v=9"></script>
+<script src="js/audio.js?v=9"></script>
+<script src="js/input.js?v=9"></script>
+<script src="js/net.js?v=9"></script>
+<script src="js/game.js?v=9"></script>
 </body></html>
