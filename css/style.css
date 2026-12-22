@@ -200,3 +200,11 @@ button.badge{cursor:pointer;min-height:36px}button.badge:not(.ok){border-color:v
 .edit-title .linkbtn{margin-left:auto}
 @media (max-height:760px){.slot{min-height:108px}.fig.big{width:64px;height:72px}.fig.big canvas{transform:scale(.75);transform-origin:bottom}}
 @media (max-width:700px){.slots{grid-template-columns:1fr}}
+
+/* víc map: panel map se posouvá uvnitř, ostatní zůstává na místě */
+.lb-side{overflow:hidden}
+.lb-side>.panel{flex:none}
+.lb-side>.mappanel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.mappanel .mapgrid{flex:1;min-height:0;overflow:auto;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:6px;padding:2px 4px 4px 0}
+.mappanel .mapgrid span{font-size:11px;padding:2px 5px}
+@media (max-width:900px){.lb-side{overflow:visible}.mappanel .mapgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}

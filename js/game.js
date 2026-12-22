@@ -752,6 +752,15 @@
     c.translate(0, OFF);
     c.beginPath(); c.rect(0, 0, W, H); c.clip();
     c.drawImage(bgCv, 0, 0);
+    if (lv.theme.petals) {
+      // padající okvětní lístky / listí
+      c.fillStyle = lv.theme.petals;
+      for (let i = 0; i < 36; i++) {
+        const sp = 18 + (i % 7) * 6, px = ((i * 211 + t * .001 * sp * 2.2) % (W + 40)) - 20, py = ((i * 137 + t * .001 * sp) % (H + 20)) - 10;
+        const wob = Math.sin(t * .002 + i) * 6;
+        c.fillRect(px + wob, py, 4, 2.5);
+      }
+    }
     if (shake > 0) c.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
     c.drawImage(tilesCv, 0, 0);
     if (lv.theme.lava) { c.fillStyle = 'rgba(255,140,40,' + (.06 + Math.sin(t / 400) * .03) + ')'; c.fillRect(0, lv.ph - T * 4, lv.pw, T * 4); }

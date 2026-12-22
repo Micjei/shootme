@@ -111,6 +111,73 @@ const maps = [];
   maps.push({ id: 'pristav', name: 'Přístav', theme: 'harbor', tiles: m.rows() });
 }
 
+// 7) Les – kopce, rybník s kládou a patra v korunách stromů
+{
+  const m = new Map(48, 27); m.frame();
+  m.fill(1, 23, 46, 3, '#');
+  m.fill(1, 21, 8, 2, '#').fill(39, 21, 8, 2, '#').fill(9, 22, 4, 1, '#').fill(35, 22, 4, 1, '#');   // kopečky
+  m.fill(19, 23, 10, 2, '~');                                  // rybník
+  m.fill(21, 21, 6, 1, '=');                                   // kláda přes rybník
+  m.fill(15, 21, 2, 2, '#').fill(31, 21, 2, 2, '#');           // balvany
+  m.fill(3, 17, 7, 1, '=').fill(2, 13, 6, 1, '=').fill(6, 9, 6, 1, '=');       // patra vlevo
+  m.fill(38, 17, 7, 1, '=').fill(40, 13, 6, 1, '=').fill(36, 9, 6, 1, '=');    // patra vpravo
+  m.fill(15, 18, 5, 1, '=').fill(28, 18, 5, 1, '=').fill(19, 14, 10, 1, '=');
+  m.fill(14, 10, 5, 1, '=').fill(29, 10, 5, 1, '=').fill(21, 6, 6, 1, '=');
+  m.pts([[4, 20], [7, 20], [11, 21], [17, 22], [33, 22], [36, 21], [40, 20], [44, 20], [5, 16], [42, 16], [23, 13]], 'T');
+  m.pts([[2, 20], [45, 20], [8, 8], [39, 8]], 'S');
+  maps.push({ id: 'les', name: 'Les', theme: 'forest', tiles: m.rows() });
+}
+
+// 8) Džungle – řeka, chrám uprostřed a patra v korunách
+{
+  const m = new Map(48, 27); m.frame();
+  m.fill(1, 22, 14, 4, '#').fill(33, 22, 14, 4, '#');
+  m.fill(15, 23, 18, 3, '~');                                  // řeka
+  m.fill(18, 21, 3, 1, '=').fill(27, 21, 3, 1, '=').fill(22, 19, 4, 1, '=');   // kameny a kláda
+  m.fill(17, 15, 14, 2, '#').fill(19, 13, 10, 2, '#').fill(21, 11, 6, 2, '#'); // chrám
+  m.fill(14, 17, 2, 1, '=').fill(32, 17, 2, 1, '=');
+  m.fill(2, 18, 6, 1, '=').fill(8, 14, 6, 1, '=').fill(2, 10, 6, 1, '=');
+  m.fill(40, 18, 6, 1, '=').fill(34, 14, 6, 1, '=').fill(40, 10, 6, 1, '=');
+  m.fill(11, 7, 6, 1, '=').fill(31, 7, 6, 1, '=');
+  m.pts([[13, 21], [34, 21]], '^');                            // trnité keře
+  m.pts([[3, 21], [6, 21], [10, 21], [37, 21], [41, 21], [44, 21], [4, 17], [43, 17]], 'T');
+  m.pts([[12, 21], [35, 21], [4, 9], [43, 9]], 'S');
+  maps.push({ id: 'dzungle', name: 'Džungle', theme: 'jungle', tiles: m.rows() });
+}
+
+// 9) Třešňový sad – dvě pagody, obloukový můstek přes jezírko
+{
+  const m = new Map(48, 27); m.frame();
+  m.fill(1, 23, 46, 3, '#');
+  m.fill(17, 23, 14, 2, '~');                                  // jezírko
+  m.fill(17, 22, 2, 1, '=').fill(19, 21, 2, 1, '=').fill(21, 20, 6, 1, '=').fill(27, 21, 2, 1, '=').fill(29, 22, 2, 1, '=');   // můstek
+  m.deco(3, 9, 9, 14, 'B'); m.fill(2, 19, 11, 1, '=').fill(3, 15, 9, 1, '=').fill(4, 11, 7, 1, '=').fill(1, 8, 13, 1, '=');     // pagoda vlevo
+  m.deco(36, 9, 9, 14, 'B'); m.fill(35, 19, 11, 1, '=').fill(36, 15, 9, 1, '=').fill(37, 11, 7, 1, '=').fill(34, 8, 13, 1, '='); // pagoda vpravo
+  m.fill(20, 12, 8, 2, '#').fill(15, 16, 5, 1, '=').fill(28, 16, 5, 1, '=').fill(21, 8, 6, 1, '=');
+  m.pts([[14, 22], [33, 22]], 'L');
+  m.pts([[12, 22], [15, 22], [32, 22], [35, 22], [21, 11], [26, 11]], 'T');
+  m.pts([[5, 18], [42, 18], [7, 10], [40, 10]], 'S');
+  maps.push({ id: 'sad', name: 'Třešňový sad', theme: 'sakura', tiles: m.rows() });
+}
+
+// 10) Hrad – věže, hradní palác s patry a vodní příkop
+{
+  const m = new Map(48, 27); m.frame();
+  m.fill(1, 23, 46, 3, '#');
+  m.fill(1, 23, 5, 2, '~').fill(42, 23, 5, 2, '~');            // příkop
+  m.fill(8, 11, 4, 9, '#').pts([[8, 10], [10, 10]], '#');       // věž vlevo (dole brána)
+  m.fill(36, 11, 4, 9, '#').pts([[37, 10], [39, 10]], '#');     // věž vpravo (dole brána)
+  m.fill(12, 19, 4, 1, '=').fill(12, 15, 4, 1, '=').fill(32, 19, 4, 1, '=').fill(32, 15, 4, 1, '=');
+  m.fill(4, 19, 4, 1, '=').fill(1, 15, 4, 1, '=').fill(40, 19, 4, 1, '=').fill(43, 15, 4, 1, '=');
+  m.deco(16, 12, 16, 11, 'B'); m.fill(16, 19, 16, 1, '=').fill(16, 15, 16, 1, '=').fill(16, 11, 16, 1, '=');   // palác
+  m.pts([[16, 10], [19, 10], [22, 10], [25, 10], [28, 10], [31, 10]], '#');   // cimbuří
+  m.fill(21, 7, 6, 1, '=');
+  m.pts([[6, 22], [41, 22]], 'T');
+  m.pts([[15, 22], [32, 22]], 'L');
+  m.pts([[9, 10], [38, 10], [2, 14], [45, 14]], 'S');
+  maps.push({ id: 'hrad', name: 'Hrad', theme: 'castle', tiles: m.rows() });
+}
+
 // Na mapě hrají nejvýš 4 hráči: nech jen 4 starty, které jsou nejdál od sebe (stejný výběr jako ve hře)
 {
   global.window = global.window || {}; global.FS = window.FS = window.FS || {};

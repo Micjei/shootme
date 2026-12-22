@@ -85,7 +85,8 @@ Ceny, poškození zbraní a odměny změníš v `js/config.js`.
 ### Mapy
 
 Továrna, Noční město (domy s patry a kanál), Poušť (pyramida, oáza, kaktusy), Ledovec (klouže to, zamrzlé jezero),
-Sopka (ostrovy nad lávou) a Přístav (sklad, jeřáb, loď a moře). Celá mapa je vždy vidět na obrazovce.
+Sopka (ostrovy nad lávou), Přístav (sklad, jeřáb, loď a moře), Les (kopce, rybník, patra v korunách stromů),
+Džungle (řeka a chrám), Třešňový sad (pagody a můstek, padají lístky) a Hrad (věže s branou, palác a příkop). Celá mapa je vždy vidět na obrazovce.
 
 Ve vodě se plave: drž skok a stoupáš, u hladiny vyskočíš ven. Láva a bodáky zabíjí, kaktusy ubírají 20 životů.
 

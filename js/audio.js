@@ -79,7 +79,7 @@
   };
 
   // ---------- hudba ----------
-  const MIXO = [0, 2, 4, 5, 7, 9, 10], HARM = [0, 2, 3, 5, 7, 8, 11];
+  const MIXO = [0, 2, 4, 5, 7, 9, 10], HARM = [0, 2, 3, 5, 7, 8, 11], HIRA = [0, 2, 3, 7, 8, 12, 14], PENT = [0, 2, 4, 7, 9, 12, 14];
   const MINOR = [0, 2, 3, 5, 7, 8, 10], DORIAN = [0, 2, 3, 5, 7, 9, 10], MAJOR = [0, 2, 4, 5, 7, 9, 11], PHRYG = [0, 1, 4, 5, 7, 8, 10];
   const DR = {
     rock:  { k: 'x...x...x..xx...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
@@ -113,6 +113,10 @@
     pirate: { bpm: 134, root: 50, sc: HARM, prog: [0, 3, 4, 4], dr: 'shuffle', lead: 'square', bass: 'triangle', dens: .55, arp: true },
     chill:  { bpm: 84, root: 60, sc: MAJOR, prog: [0, 5, 3, 4], dr: 'soft', lead: 'sine', bass: 'triangle', dens: .3, arp: true },
     lounge: { bpm: 96, root: 53, sc: DORIAN, prog: [0, 3, 6, 3], dr: 'half', lead: 'triangle', bass: 'triangle', dens: .3, arp: true },
+    forest: { bpm: 118, root: 55, sc: PENT, prog: [0, 3, 4, 0], dr: 'light', lead: 'triangle', bass: 'triangle', dens: .5, arp: true },
+    jungle: { bpm: 128, root: 50, sc: DORIAN, prog: [0, 6, 0, 3], dr: 'tribal', lead: 'square', bass: 'triangle', dens: .55, arp: false },
+    sakura: { bpm: 92, root: 57, sc: HIRA, prog: [0, 3, 1, 4], dr: 'half', lead: 'sine', bass: 'triangle', dens: .4, arp: true },
+    castle: { bpm: 120, root: 53, sc: MAJOR, prog: [0, 4, 5, 3], dr: 'march', lead: 'square', bass: 'triangle', dens: .55, arp: true },
     buy:    { bpm: 100, root: 57, sc: DORIAN, prog: [0, 3], dr: 'soft', lead: 'triangle', bass: 'triangle', dens: .25, arp: true }
   };
   function rng(seed) { let a = 0; for (const ch of seed) a = (a * 31 + ch.charCodeAt(0)) | 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -152,11 +156,12 @@
   // každá mapa má svůj seznam skladeb, střídají se po kolech
   A.PLAYLISTS = {
     dusk: ['dusk', 'surf', 'chase'], night: ['night', 'funk', 'space'], desert: ['desert', 'march', 'swing'],
-    ice: ['ice', 'arcade', 'chill'], lava: ['lava', 'boss', 'chase'], harbor: ['pirate', 'surf', 'funk'], menu: ['menu', 'lounge', 'chill']
+    ice: ['ice', 'arcade', 'chill'], lava: ['lava', 'boss', 'chase'], harbor: ['pirate', 'surf', 'funk'],
+    forest: ['forest', 'surf', 'chill'], jungle: ['jungle', 'desert', 'chase'], sakura: ['sakura', 'space', 'lounge'], castle: ['castle', 'march', 'arcade'], menu: ['menu', 'lounge', 'chill']
   };
   A.TRACKS = Object.keys(TR).filter(n => n !== 'buy');
   A.NAMES = { menu: 'Lobby', lounge: 'Salonek', chill: 'Pohoda', dusk: 'Soumrak', surf: 'Surf', chase: 'Honička', night: 'Noční město', funk: 'Funk',
-    space: 'Vesmír', desert: 'Poušť', march: 'Pochod', swing: 'Swing', ice: 'Ledovec', arcade: 'Automat', lava: 'Sopka', boss: 'Boss', pirate: 'Piráti' };
+    space: 'Vesmír', desert: 'Poušť', march: 'Pochod', swing: 'Swing', ice: 'Ledovec', arcade: 'Automat', lava: 'Sopka', boss: 'Boss', pirate: 'Piráti', forest: 'Les', jungle: 'Džungle', sakura: 'Sakura', castle: 'Hrad' };
   // A.pick: 'auto' = podle mapy (střídá se po kolech), 'random' = náhodně každé kolo, jinak pořád jedna skladba
   A.pick = A.pick || 'auto';
   A.trackFor = (list, r) => {
