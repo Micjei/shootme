@@ -14,7 +14,7 @@
     { ch: 'S', n: 'Start hráče', col: '#3ad6c4' },
     { ch: ' ', n: 'Guma', col: '#160f1f' }
   ];
-  let map = null, rows = null, tool = '#', mode = 'brush', zoom = .75, painting = 0, rectStart = null, hover = null, undo = [], dirty = false, sourceId = null;
+  let map = null, rows = null, tool = '#', mode = 'brush', zoom = 1, zoomSel = 'fit', starts = [], painting = 0, rectStart = null, hover = null, undo = [], dirty = false, sourceId = null;
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
   // ---------- nástroje ----------
@@ -30,13 +30,14 @@
   function load(m, keepId) {
     map = FS.normalizeMap(m); rows = map.tiles.map(r => [...r]);
     sourceId = keepId ? map.id : null; undo = []; dirty = false;
+    starts = []; rows.forEach((r, y) => r.forEach((ch, x) => { if (ch === 'S') starts.push(x + ',' + y); }));
     $('name').value = map.name; $('theme').value = map.theme; $('w').value = map.w; $('h').value = map.h;
     resize(); draw(); stats();
   }
   function current() { return FS.normalizeMap({ id: sourceId || slug($('name').value) + '-' + Math.random().toString(36).slice(2, 6), name: $('name').value.trim() || 'Bez názvu', theme: $('theme').value, w: map.w, h: map.h, tiles: rows.map(r => r.join('')) }); }
   function blank(w, h) {
     const t = []; for (let y = 0; y < h; y++) { let r = ''; for (let x = 0; x < w; x++) r += (x === 0 || x === w - 1 || y === h - 1) ? '#' : ' '; t.push(r); }
-    t[h - 2] = '#' + ' S'.padEnd(w - 3, ' ') + 'S#';
+    const r = t[h - 2].split(''); for (const x of [2, Math.round(w / 3), Math.round(w * 2 / 3), w - 3]) r[x] = 'S'; t[h - 2] = r.join('');
     return { name: 'Nová mapa', theme: 'dusk', w, h, tiles: t };
   }
   function fillOpen(sel) {
@@ -64,14 +65,40 @@
     const nr = []; for (let y = 0; y < h; y++) { const r = []; for (let x = 0; x < w; x++) r.push(rows[y] && rows[y][x] !== undefined ? rows[y][x] : ' '); nr.push(r); }
     rows = nr; map.w = w; map.h = h; $('w').value = w; $('h').value = h; dirty = true; resize(); draw(); stats();
   });
-  $('zoom').addEventListener('change', () => { zoom = +$('zoom').value; resize(); draw(); });
+  $('zoom').addEventListener('change', () => { zoomSel = $('zoom').value; resize(); draw(); });
+  addEventListener('resize', () => { if (zoomSel === 'fit' && map) { resize(); draw(); } });
   $('theme').addEventListener('change', () => { dirty = true; draw(); });
   $('name').addEventListener('input', () => { dirty = true; });
 
   // ---------- kreslení do mapy ----------
   function pushUndo() { undo.push(rows.map(r => r.slice())); if (undo.length > 60) undo.shift(); }
   function cell(e) { const r = cv.getBoundingClientRect(); const x = Math.floor((e.clientX - r.left) / (T * zoom)), y = Math.floor((e.clientY - r.top) / (T * zoom)); return x >= 0 && y >= 0 && x < map.w && y < map.h ? { x, y } : null; }
-  function put(x, y, ch) { if (rows[y][x] !== ch) { rows[y][x] = ch; dirty = true; } }
+  // startů je nejvýš 4 (na mapě hrají 4 hráči); pátý start přesune ten nejstarší
+  function put(x, y, ch) {
+    if (rows[y][x] === ch) return;
+    const k = x + ',' + y;
+    if (rows[y][x] === 'S') starts = starts.filter(q => q !== k);
+    if (ch === 'S') {
+      while (starts.length >= 4) { const [ox, oy] = starts.shift().split(',').map(Number); if (rows[oy] && rows[oy][ox] === 'S') rows[oy][ox] = ' '; }
+      starts.push(k);
+    }
+    rows[y][x] = ch; dirty = true;
+  }
+  function syncStarts() { const now = []; rows.forEach((r, y) => r.forEach((ch, x) => { if (ch === 'S') now.push(x + ',' + y); })); starts = starts.filter(k => now.includes(k)).concat(now.filter(k => !starts.includes(k))); }
+  // nechá 4 starty, které jsou nejdál od sebe
+  function keepBest4() {
+    const lv = new FS.Level(current()), cells = []; rows.forEach((r, y) => r.forEach((ch, x) => { if (ch === 'S') cells.push([x, y]); }));
+    const sp = lv.spawns.map((q, i) => Object.assign({ cell: cells[i] }, q)); if (sp.length <= 4) return;
+    const d = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3); let best = null, bd = -1, bs = -1;
+    for (let a = 0; a < sp.length; a++) for (let b = a + 1; b < sp.length; b++) for (let c2 = b + 1; c2 < sp.length; c2++) for (let e = c2 + 1; e < sp.length; e++) {
+      const q = [sp[a], sp[b], sp[c2], sp[e]]; let mn = Infinity, sum = 0;
+      for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) { const v = d(q[i], q[j]); mn = Math.min(mn, v); sum += v; }
+      if (mn > bd + 1 || (Math.abs(mn - bd) <= 1 && sum > bs)) { best = q; bd = mn; bs = sum; }
+    }
+    pushUndo(); const keep = new Set(best.map(q => q.cell.join(',')));
+    rows.forEach((r, y) => r.forEach((ch, x) => { if (ch === 'S' && !keep.has(x + ',' + y)) r[x] = ' '; }));
+    syncStarts(); dirty = true; draw(); stats(); say('Nechal jsem 4 starty, které jsou nejdál od sebe.');
+  }
   function flood(x, y, ch) {
     const from = rows[y][x]; if (from === ch) return;
     const st = [[x, y]]; let n = 0;
@@ -83,14 +110,15 @@
     const p = cell(e); if (!p) return; e.preventDefault(); cv.setPointerCapture(e.pointerId);
     painting = e.button === 2 ? 2 : 1; const ch = painting === 2 ? ' ' : tool;
     pushUndo();
-    if (mode === 'fill') { flood(p.x, p.y, ch); painting = 0; }
+    if (ch === 'S') { put(p.x, p.y, ch); painting = 0; }
+    else if (mode === 'fill') { flood(p.x, p.y, ch); painting = 0; syncStarts(); }
     else if (mode === 'rect') rectStart = p;
     else put(p.x, p.y, ch);
     draw(); stats();
   });
   cv.addEventListener('pointermove', e => {
     hover = cell(e);
-    if (painting && mode === 'brush' && hover) put(hover.x, hover.y, painting === 2 ? ' ' : tool);
+    if (painting && mode === 'brush' && hover && !(painting === 1 && tool === 'S')) put(hover.x, hover.y, painting === 2 ? ' ' : tool);
     draw();
   });
   cv.addEventListener('pointerleave', () => { hover = null; draw(); });
@@ -98,12 +126,13 @@
     if (painting && mode === 'rect' && rectStart && hover) {
       const ch = painting === 2 ? ' ' : tool, x0 = Math.min(rectStart.x, hover.x), x1 = Math.max(rectStart.x, hover.x), y0 = Math.min(rectStart.y, hover.y), y1 = Math.max(rectStart.y, hover.y);
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put(x, y, ch);
+      syncStarts();
     }
     painting = 0; rectStart = null; draw(); stats();
   });
   addEventListener('keydown', e => {
     const tag = e.target && e.target.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); if (undo.length) { rows = undo.pop(); map.h = rows.length; map.w = rows[0].length; $('w').value = map.w; $('h').value = map.h; resize(); draw(); stats(); } return; }
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); if (undo.length) { rows = undo.pop(); syncStarts(); map.h = rows.length; map.w = rows[0].length; $('w').value = map.w; $('h').value = map.h; resize(); draw(); stats(); } return; }
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); save(); return; }
     const d = /^Digit([0-9])$/.exec(e.code); if (d) { const t = TOOLS[(+d[1] + 9) % 10]; if (t) setTool(t.ch); }
     if (e.code === 'KeyB') setMode('brush'); if (e.code === 'KeyR') setMode('rect'); if (e.code === 'KeyF') setMode('fill');
@@ -111,7 +140,11 @@
   addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
   // ---------- vykreslení ----------
-  function resize() { cv.width = map.w * T * zoom; cv.height = map.h * T * zoom; }
+  function resize() {
+    if (zoomSel === 'fit') { const v = $('view'); zoom = Math.max(.2, Math.min((v.clientWidth - 4) / (map.w * T), (v.clientHeight - 4) / (map.h * T), 1.5)); }
+    else zoom = +zoomSel;
+    cv.width = Math.round(map.w * T * zoom); cv.height = Math.round(map.h * T * zoom);
+  }
   function draw() {
     if (!map) return;
     const th = FS.THEMES[$('theme').value] || FS.THEMES.dusk;
@@ -124,7 +157,7 @@
     c.font = '800 14px Rubik,sans-serif'; c.textAlign = 'center';
     for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
       const ch = rows[y][x], px = x * T, py = y * T;
-      if (ch === 'S') { c.fillStyle = '#3ad6c4'; c.fillRect(px + 7, py + 4, 10, 18); c.fillStyle = '#0d3f3a'; c.fillText('S', px + 12, py + 18); }
+      if (ch === 'S') { const n = starts.indexOf(x + ',' + y) + 1; c.fillStyle = n > 4 || !n ? '#ff9b8a' : '#3ad6c4'; c.fillRect(px + 5, py + 3, 14, 20); c.fillStyle = '#0d3f3a'; c.fillText(n ? String(n) : 'S', px + 12, py + 18); }
     }
     c.strokeStyle = 'rgba(255,255,255,.08)'; c.lineWidth = 1 / zoom; c.beginPath();
     for (let x = 0; x <= map.w; x++) { c.moveTo(x * T, 0); c.lineTo(x * T, map.h * T); }
@@ -139,12 +172,13 @@
   function stats() {
     let s = 0, wt = 0; for (const r of rows) for (const ch of r) { if (ch === 'S') s++; if (ch === '~') wt++; }
     const spots = new FS.Level(current()).spots.length;
-    let html = '<p class="stat">Startů <b>' + s + '</b> · míst pro bedny <b>' + spots + '</b> · velikost <b>' + map.w + '×' + map.h + '</b></p>';
-    if (s < 4) html += '<p class="warn">Přidej 4 starty (S), pro každého hráče jeden. Dej je daleko od sebe, třeba do rohů.</p>';
-    else html += '<p class="stat">Hra si vybere 4 starty, které jsou nejdál od sebe.</p>';
+    let html = '<p class="stat">Startů <b>' + s + '/4</b> · míst pro bedny <b>' + spots + '</b> · velikost <b>' + map.w + '×' + map.h + '</b></p>';
+    if (s < 4) html += '<p class="warn">Přidej ' + (4 - s) + ' ' + (4 - s === 1 ? 'start' : 'starty') + ' (S), každý hráč má svůj. Dej je daleko od sebe, třeba do rohů.</p>';
+    else if (s > 4) html += '<p class="warn">Startů je víc než 4, ve hře se použijí jen 4.</p><div class="row"><button type="button" id="bKeep4" class="sec">Nechat 4 nejlepší</button></div>';
     const ar = map.w / map.h;
     if (ar > 2.2 || ar < 1.4) html += '<p class="warn">Mapa se ve hře zmenší celá na obrazovku. Nejlépe vypadá poměr jako 48×27 nebo 40×22.</p>';
     $('stats').innerHTML = html;
+    const k4 = $('bKeep4'); if (k4) k4.onclick = keepBest4;
   }
 
   // ---------- uložení, test, sdílení ----------

@@ -27,7 +27,7 @@ Hra má kola s nákupem zbraní, šest map, editor map a vlastní hudbu.
 Hra začíná v **lobby**:
 - **Hráči:** klikni na hráče a uprav mu jméno, barvu a vzhled postavy. U botů nastavíš i úroveň (Lehký, Střední, Těžký)
   a můžeš je odebrat. Tlačítkem **+ Přidat bota** přidáš dalšího, nejvýš 4 hráči na mapě. Když se připojí kamarád nebo přidáš druhého hráče, boti uvolní místo.
-- **Starty:** každý hráč začíná kolo na jiném místě, co nejdál od ostatních. Každé kolo se místa prohodí.
+- **Starty:** každá mapa má 4 starty, každý hráč začíná kolo na jiném. Každé kolo se místa prohodí.
 - **Mapa a pravidla:** vybereš mapu, jestli se mají mapy střídat, a kolik vyhraných kol je potřeba na výhru zápasu.
 - **Dva hráči na jednom počítači:** tlačítko **+ Druhý hráč na tomto počítači**. Hráč 1 hraje na WASD + K/M/L,
   hráč 2 na šipkách + `.` `,` `/`. Každý má ve hře svůj obchod a svůj panel se životy.
@@ -36,7 +36,8 @@ Hra začíná v **lobby**:
 - **Online:** napiš kód místnosti a dej **Hrát online**. Kdo přijde první, je hostitel: nastavuje mapu, pravidla a boty.
   Hostitel spustí zápas, až jsou všichni připravení.
 - **Klávesy hráče** změníš hned u něj: klikni na hráče v lobby, dole je Ovládání.
-- **Nastavení** (vpravo nahoře): hlasitost, přenastavení kláves pro oba hráče, přehled ovládání, test připojení.
+- **Hudba:** 17 skladeb. Každá mapa má tři a střídají se po kolech. V Nastavení si můžeš vybrat jednu skladbu natrvalo nebo náhodné střídání.
+- **Nastavení** (vpravo nahoře): hlasitost, výběr hudby, přenastavení kláves pro oba hráče, přehled ovládání, test připojení.
 - **Celá obrazovka:** tlačítko vpravo nahoře nebo dole pod hrou.
   Hra musí běžet z internetu, třeba z GitHub Pages (níže).
 
@@ -119,7 +120,7 @@ Otevři `editor.html` (z menu hry tlačítkem **Editor map**).
 - **Vyzkoušet** otevře hru rovnou na téhle mapě.
 - **Stáhnout .json** a **Načíst** slouží ke sdílení map s kamarády.
 
-Tipy: postava doskočí asi 4 dlaždice vysoko. Na víc hráčů je potřeba aspoň 6 startů.
+Tipy: postava doskočí asi 4 dlaždice vysoko. Každá mapa má 4 starty (S), pátý start přesune ten nejstarší. Mapu, která má startů víc, srovná tlačítko „Nechat 4 nejlepší“.
 Celá mapa se ve hře zmenší na obrazovku, nejlépe vypadá velikost 48×27 (nebo 40×22).
 
 Vlastní mapy jsou uložené jen v daném prohlížeči. Online je ale hostitel pošle ostatním sám.

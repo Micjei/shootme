@@ -4,26 +4,43 @@
 <title>Editor map · Přátelská přestřelka</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=13">
 <style>
-.ed{max-width:1400px;margin:0 auto;padding:0 16px 30px;display:grid;grid-template-columns:200px minmax(0,1fr) 260px;gap:14px;align-items:start}
-@media(max-width:1000px){.ed{grid-template-columns:minmax(0,1fr)}}
-.pane{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px}
-.pane h2{font:11px/1.5 'Press Start 2P',monospace;margin:0 0 10px;color:var(--sup)}
-.tools{display:grid;gap:6px}
-.tools button{display:flex;gap:10px;align-items:center;min-height:42px;padding:6px 10px;border-radius:8px;border:2px solid var(--line);background:#160f1f;color:var(--ink);cursor:pointer;text-align:left;font-size:14px}
+html,body{height:100%}
+body{display:flex;flex-direction:column;overflow:hidden}
+header{flex:none;width:100%;max-width:none;padding:10px 16px 8px}
+header h1{font-size:20px}
+.ed{flex:1;min-height:0;width:100%;padding:0 12px 12px;display:grid;grid-template-columns:230px minmax(0,1fr) 270px;gap:12px}
+.pane{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px;min-height:0;overflow:auto}
+.pane h2{font:10px/1.5 'Press Start 2P',monospace;margin:0 0 8px;color:var(--sup)}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.tools button{display:flex;gap:6px;align-items:center;min-height:34px;padding:4px 7px;border-radius:8px;border:2px solid var(--line);background:#160f1f;color:var(--ink);cursor:pointer;text-align:left;font-size:12.5px;line-height:1.15;box-shadow:0 2px 0 rgba(0,0,0,.35)}
 .tools button[aria-pressed=true]{border-color:var(--gold);background:#2d2040}
-.tools i{width:22px;height:22px;flex:none;border-radius:4px;display:block}
-.tools kbd{margin-left:auto;font:10px 'Press Start 2P',monospace;color:var(--mut)}
-#view{overflow:auto;max-height:calc(100vh - 110px);border-radius:10px;background:#0b0710;border:2px solid var(--line)}
-#ecv{display:block;cursor:crosshair;image-rendering:pixelated}
-.stat{font-size:13px;color:var(--mut);margin:6px 0}
+.tools i{width:16px;height:16px;flex:none;border-radius:4px;display:block}
+.tools kbd{margin-left:auto;font:8px 'Press Start 2P',monospace;color:var(--mut)}
+#modes{grid-template-columns:1fr 1fr 1fr}
+#modes button{justify-content:center;flex-direction:column;gap:2px;font-size:12px}
+#modes kbd{margin:0}
+.pane hr{margin:8px 0}
+.pane .note{font-size:12px;margin:8px 0 0}
+main{min-height:0;display:flex}
+#view{flex:1;min-height:0;overflow:auto;border-radius:10px;background:#0b0710;border:2px solid var(--line);display:flex}
+#ecv{display:block;margin:auto;cursor:crosshair;image-rendering:pixelated}
+.pane label{margin:0 0 6px;font-size:13px}
+.pane input[type=text],.pane select{padding:6px 9px;font-size:14px}
+.stat{font-size:12.5px;color:var(--mut);margin:4px 0}
 .stat b{color:var(--ink)}
-.warn{color:var(--gold);font-size:13px;margin:4px 0}
-.mini{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-textarea{width:100%;min-height:90px;border-radius:8px;border:2px solid var(--line);background:#160f1f;color:var(--ink);font:12px/1.4 ui-monospace,monospace;padding:8px}
-.row button,.row a.btn{flex:1 1 100px;min-height:40px;font-size:14px}
-#msg{color:var(--gold);font-size:13px;min-height:1.2em;margin:6px 0 0}
+.warn{color:var(--gold);font-size:12.5px;margin:4px 0}
+.mini{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end}
+.mini button{min-height:36px;font-size:13px}
+textarea{width:100%;min-height:70px;border-radius:8px;border:2px solid var(--line);background:#160f1f;color:var(--ink);font:12px/1.4 ui-monospace,monospace;padding:8px}
+.row{margin:6px 0}
+.row button,.row a.btn{flex:1 1 90px;min-height:36px;font-size:13px}
+#msg{color:var(--gold);font-size:12.5px;min-height:1.2em;margin:4px 0 0}
+details{margin-top:6px}
+summary{cursor:pointer;font:10px/1.5 'Press Start 2P',monospace;color:var(--sup);padding:4px 0}
+.helpbox p{font-size:12.5px;color:var(--mut);margin:0 0 6px}
+@media(max-width:1000px){body{overflow:auto}.ed{grid-template-columns:minmax(0,1fr)}#view{min-height:60vh}}
 </style>
 </head><body>
 <header><h1>Editor <b>map</b></h1><nav><a href="index.html">← Zpět do hry</a></nav></header>
@@ -35,9 +52,20 @@ textarea{width:100%;min-height:90px;border-radius:8px;border:2px solid var(--lin
     <div class="tools" id="modes">
       <button type="button" data-m="brush" aria-pressed="true">Štětec<kbd>B</kbd></button>
       <button type="button" data-m="rect" aria-pressed="false">Obdélník<kbd>R</kbd></button>
-      <button type="button" data-m="fill" aria-pressed="false">Vyplnit plochu<kbd>F</kbd></button>
+      <button type="button" data-m="fill" aria-pressed="false">Vyplnit<kbd>F</kbd></button>
     </div>
     <p class="note">Levé tlačítko kreslí, pravé maže. Ctrl+Z vrátí krok zpět.</p>
+    <details><summary>Nápověda</summary><div class="helpbox">
+  
+    <p>Vyber dlaždici vlevo a kresli do mapy. Každá mapa má 4 starty (S), pro každého hráče jeden. Pátý start přesune ten nejstarší.</p>
+    <p>Plošina (=) se dá proskočit zespodu a seskočit z ní dolů. Zeď (#) a bedna (x) jsou pevné. Bodáky (^) zabíjí, v Sopce vypadají jako láva a v Poušti jako kaktusy. Ve vodě (~) se plave.</p>
+    <p>Budovy (B), stromy (T) a lampy (L) jsou jen kulisy, dá se jimi procházet. Z budovy uděláš dům tak, že do ní dáš patra z plošin.</p>
+    <p>Bedny s vylepšením a lékárničky se ve hře objevují samy na náhodných místech, kde je pod nimi zem nebo plošina.</p>
+    <p>Postava doskočí asi 4 dlaždice vysoko, takže mezery mezi patry dělej nejvýš 4 dlaždice. Celá mapa je ve hře vidět najednou, nejlépe vypadá velikost 48×27.</p>
+  
+    <p>Uložit: mapa se uloží v prohlížeči a ve hře se objeví v nabídce map. Vyzkoušet: otevře hru rovnou na téhle mapě.</p>
+    <p>Kamarádům mapu pošleš jako soubor .json, nebo si ji jen vyber ve hře a založ online hru. Hostitel jim ji pošle sám.</p>
+</div></details>
   </aside>
   <main>
     <div id="view"><canvas id="ecv"></canvas></div>
@@ -52,33 +80,23 @@ textarea{width:100%;min-height:90px;border-radius:8px;border:2px solid var(--lin
     <div class="mini">
       <label>Šířka<input type="text" id="w" inputmode="numeric"></label>
       <label>Výška<input type="text" id="h" inputmode="numeric"></label>
+      <button id="bSize" class="btn sec" title="Změnit velikost">Změnit</button>
     </div>
-    <div class="row"><button id="bSize" class="sec">Změnit velikost</button></div>
-    <label style="margin-top:10px">Přiblížení<select id="zoom"><option value="1">100 %</option><option value=".75" selected>75 %</option><option value=".5">50 %</option><option value=".35">35 %</option></select></label>
+    <label>Přiblížení<select id="zoom"><option value="fit" selected>Celá mapa</option><option value="1">100 %</option><option value=".75">75 %</option><option value=".5">50 %</option></select></label>
     <div id="stats"></div>
     <div class="row"><button id="bSave">Uložit</button><button id="bTest" class="sec">Vyzkoušet</button></div>
     <p id="msg"></p>
-    <hr>
-    <h2>Sdílení</h2>
+    <details><summary>Sdílení mapy</summary>
     <div class="row"><button id="bExport" class="sec">Stáhnout .json</button><button id="bCopy" class="sec">Kopírovat</button></div>
-    <label style="margin-top:8px">Import (vlož JSON nebo vyber soubor)<textarea id="imp" placeholder='{"name":"…","tiles":[…]}'></textarea></label>
+    <label>Import (vlož JSON nebo vyber soubor)<textarea id="imp" placeholder='{"name":"…","tiles":[…]}'></textarea></label>
     <input type="file" id="file" accept=".json,application/json">
     <div class="row"><button id="bImport" class="sec">Načíst</button></div>
+    </details>
   </aside>
 </div>
-<section class="help">
-  <div><h3>Jak na to</h3>
-    <p>Vyber dlaždici vlevo a kresli do mapy. Hráči potřebují aspoň dva starty (S), lepší je jich mít šest a víc.</p>
-    <p>Plošina (=) se dá proskočit zespodu a seskočit z ní dolů. Zeď (#) a bedna (x) jsou pevné. Bodáky (^) zabíjí, v Sopce vypadají jako láva a v Poušti jako kaktusy. Ve vodě (~) se plave.</p>
-    <p>Budovy (B), stromy (T) a lampy (L) jsou jen kulisy, dá se jimi procházet. Z budovy uděláš dům tak, že do ní dáš patra z plošin.</p>
-    <p>Bedny s vylepšením a lékárničky se ve hře objevují samy na náhodných místech, kde je pod nimi zem nebo plošina.</p>
-    <p>Postava doskočí asi 4 dlaždice vysoko, takže mezery mezi patry dělej nejvýš 4 dlaždice. Celá mapa je ve hře vidět najednou, nejlépe vypadá velikost 48×27.</p></div>
-  <div><h3>Ukládání</h3>
-    <p>Uložit: mapa se uloží v prohlížeči a ve hře se objeví v nabídce map. Vyzkoušet: otevře hru rovnou na téhle mapě.</p>
-    <p>Kamarádům mapu pošleš jako soubor .json, nebo si ji jen vyber ve hře a založ online hru. Hostitel jim ji pošle sám.</p></div>
-</section>
-<script src="js/config.js?v=11"></script>
-<script src="js/engine.js?v=11"></script>
-<script src="js/maps.js?v=11"></script>
-<script src="js/editor.js?v=11"></script>
+
+<script src="js/config.js?v=13"></script>
+<script src="js/engine.js?v=13"></script>
+<script src="js/maps.js?v=13"></script>
+<script src="js/editor.js?v=13"></script>
 </body></html>

@@ -3,8 +3,8 @@
   const A = FS.Audio = { ctx: null, mv: .45, sv: .7, track: null, muted: false };
   let master, musicBus, sfxBus, noiseBuf, timer = null, step = 0, nextT = 0, melody = null, lastSfx = {};
 
-  try { const s = JSON.parse(localStorage.getItem('prestrelka-audio') || '{}'); if (typeof s.mv === 'number') A.mv = s.mv; if (typeof s.sv === 'number') A.sv = s.sv; } catch (e) {}
-  A.save = () => { try { localStorage.setItem('prestrelka-audio', JSON.stringify({ mv: A.mv, sv: A.sv })); } catch (e) {} };
+  try { const s = JSON.parse(localStorage.getItem('prestrelka-audio') || '{}'); if (typeof s.mv === 'number') A.mv = s.mv; if (typeof s.sv === 'number') A.sv = s.sv; if (typeof s.pick === 'string') A.pick = s.pick; } catch (e) {}
+  A.save = () => { try { localStorage.setItem('prestrelka-audio', JSON.stringify({ mv: A.mv, sv: A.sv, pick: A.pick || 'auto' })); } catch (e) {} };
 
   A.init = function () {
     if (A.ctx) { if (A.ctx.state === 'suspended') A.ctx.resume(); return; }
@@ -79,6 +79,7 @@
   };
 
   // ---------- hudba ----------
+  const MIXO = [0, 2, 4, 5, 7, 9, 10], HARM = [0, 2, 3, 5, 7, 8, 11];
   const MINOR = [0, 2, 3, 5, 7, 8, 10], DORIAN = [0, 2, 3, 5, 7, 9, 10], MAJOR = [0, 2, 4, 5, 7, 9, 11], PHRYG = [0, 1, 4, 5, 7, 8, 10];
   const DR = {
     rock:  { k: 'x...x...x..xx...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
@@ -86,7 +87,12 @@
     tribal:{ k: 'x..x..x...x..x..', s: '......x.......x.', h: 'x...x.x.x...x.x.' },
     light: { k: 'x.......x.......', s: '....x.......x...', h: 'xxxxxxxxxxxxxxxx' },
     heavy: { k: 'x.x.x..xx.x.x..x', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
-    soft:  { k: 'x...............', s: '................', h: '....x.......x...' }
+    soft:  { k: 'x...............', s: '................', h: '....x.......x...' },
+    disco: { k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...x.' },
+    dnb:   { k: 'x.........x.....', s: '....x..x....x...', h: 'x.xxx.xxx.xxx.xx' },
+    shuffle:{ k: 'x..x..x..x..x...', s: '...x.....x...x..', h: 'x.xx.xx.xx.xx.x.' },
+    march: { k: 'x...x...x...x...', s: '..x.x.x...x.xxxx', h: '................' },
+    half:  { k: 'x.........x.....', s: '........x.......', h: 'x.x.x.x.x.x.x.x.' }
   };
   const TR = {
     menu:   { bpm: 92, root: 57, sc: MINOR, prog: [0, 5, 3, 4], dr: 'soft', lead: 'triangle', bass: 'triangle', dens: .35, arp: true },
@@ -95,6 +101,18 @@
     desert: { bpm: 116, root: 50, sc: PHRYG, prog: [0, 1, 0, 6], dr: 'tribal', lead: 'square', bass: 'triangle', dens: .5, arp: false },
     ice:    { bpm: 140, root: 60, sc: MAJOR, prog: [5, 3, 0, 4], dr: 'light', lead: 'triangle', bass: 'triangle', dens: .5, arp: true },
     lava:   { bpm: 150, root: 45, sc: MINOR, prog: [0, 0, 5, 6], dr: 'heavy', lead: 'sawtooth', bass: 'square', dens: .6, arp: false },
+    // další skladby, střídají se po kolech
+    chase:  { bpm: 164, root: 52, sc: MINOR, prog: [0, 6, 5, 6], dr: 'dnb', lead: 'square', bass: 'sawtooth', dens: .55, arp: true },
+    funk:   { bpm: 108, root: 55, sc: DORIAN, prog: [0, 3, 0, 4], dr: 'disco', lead: 'square', bass: 'square', dens: .5, arp: false },
+    surf:   { bpm: 144, root: 52, sc: MIXO, prog: [0, 3, 4, 3], dr: 'rock', lead: 'triangle', bass: 'triangle', dens: .6, arp: true },
+    space:  { bpm: 98, root: 50, sc: DORIAN, prog: [0, 5, 3, 6], dr: 'half', lead: 'sine', bass: 'triangle', dens: .35, arp: true },
+    arcade: { bpm: 156, root: 60, sc: MAJOR, prog: [0, 4, 5, 3], dr: 'disco', lead: 'square', bass: 'square', dens: .65, arp: true },
+    march:  { bpm: 112, root: 48, sc: HARM, prog: [0, 3, 4, 0], dr: 'march', lead: 'sawtooth', bass: 'triangle', dens: .45, arp: false },
+    boss:   { bpm: 172, root: 40, sc: PHRYG, prog: [0, 1, 0, 6], dr: 'heavy', lead: 'sawtooth', bass: 'sawtooth', dens: .55, arp: true },
+    swing:  { bpm: 126, root: 57, sc: MIXO, prog: [0, 3, 4, 0], dr: 'shuffle', lead: 'triangle', bass: 'square', dens: .5, arp: false },
+    pirate: { bpm: 134, root: 50, sc: HARM, prog: [0, 3, 4, 4], dr: 'shuffle', lead: 'square', bass: 'triangle', dens: .55, arp: true },
+    chill:  { bpm: 84, root: 60, sc: MAJOR, prog: [0, 5, 3, 4], dr: 'soft', lead: 'sine', bass: 'triangle', dens: .3, arp: true },
+    lounge: { bpm: 96, root: 53, sc: DORIAN, prog: [0, 3, 6, 3], dr: 'half', lead: 'triangle', bass: 'triangle', dens: .3, arp: true },
     buy:    { bpm: 100, root: 57, sc: DORIAN, prog: [0, 3], dr: 'soft', lead: 'triangle', bass: 'triangle', dens: .25, arp: true }
   };
   function rng(seed) { let a = 0; for (const ch of seed) a = (a * 31 + ch.charCodeAt(0)) | 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -131,4 +149,22 @@
     if (!timer) timer = setInterval(() => { if (!A.ctx || !TR[A.track]) return; if (nextT < A.ctx.currentTime - .2) nextT = A.ctx.currentTime + .05; while (nextT < A.ctx.currentTime + .15) schedule(nextT); }, 25);
   };
   A.stopMusic = () => { A.track = null; };
+  // každá mapa má svůj seznam skladeb, střídají se po kolech
+  A.PLAYLISTS = {
+    dusk: ['dusk', 'surf', 'chase'], night: ['night', 'funk', 'space'], desert: ['desert', 'march', 'swing'],
+    ice: ['ice', 'arcade', 'chill'], lava: ['lava', 'boss', 'chase'], harbor: ['pirate', 'surf', 'funk'], menu: ['menu', 'lounge', 'chill']
+  };
+  A.TRACKS = Object.keys(TR).filter(n => n !== 'buy');
+  A.NAMES = { menu: 'Lobby', lounge: 'Salonek', chill: 'Pohoda', dusk: 'Soumrak', surf: 'Surf', chase: 'Honička', night: 'Noční město', funk: 'Funk',
+    space: 'Vesmír', desert: 'Poušť', march: 'Pochod', swing: 'Swing', ice: 'Ledovec', arcade: 'Automat', lava: 'Sopka', boss: 'Boss', pirate: 'Piráti' };
+  // A.pick: 'auto' = podle mapy (střídá se po kolech), 'random' = náhodně každé kolo, jinak pořád jedna skladba
+  A.pick = A.pick || 'auto';
+  A.trackFor = (list, r) => {
+    if (list !== 'menu' && A.pick !== 'auto') {
+      if (A.pick === 'random') { const l = A.TRACKS.filter(n => n !== A.track); return l[Math.floor(Math.random() * l.length)]; }
+      if (TR[A.pick]) return A.pick;
+    }
+    const l = A.PLAYLISTS[list] || [list]; return l[((r || 1) - 1) % l.length];
+  };
+  A.setPick = v => { A.pick = v; A.save(); };
 })(window.FS);

@@ -10,12 +10,17 @@
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const BOTNAMES = ['Rambo', 'Kulka', 'Pepa', 'Šrapnel', 'Bota', 'Ťuťu', 'Bum', 'Zoufalec'];
   const LEVELS = [['easy', 'Lehký'], ['normal', 'Střední'], ['hard', 'Těžký']];
-  const BOTSKILL = { easy: { err: .55, fire: .22, think: .5, range: .75 }, normal: { err: .32, fire: .45, think: .32, range: 1 }, hard: { err: .12, fire: .8, think: .2, range: 1.2 } };
+  // err = rozptyl míření, fire = ochota střílet, react = jak dlouho musí cíl vidět, než vystřelí, dmg = síla jeho střel
+  const BOTSKILL = {
+    easy:   { err: 1.6, fire: .035, think: 1, range: .45, react: 1.3, nade: 0, dmg: .4, idle: .45, buy: 'cheap' },
+    normal: { err: .4, fire: .3, think: .35, range: .9, react: .45, nade: .006, dmg: 1, idle: .3, buy: 'mid' },
+    hard:   { err: .12, fire: .8, think: .2, range: 1.2, react: .15, nade: .01, dmg: 1, idle: .3, buy: 'best' }
+  };
   const BUY = 15, READY_MAX = 40, ROUND_TIME = 150, MAX_PLAYERS = 4;
   const HW = 960;
   let W = 960, H = 528, HK = 1, HH = 528;
   const TOPH = 30, BOTH = 44; let OFF = 30; // horní a spodní pruh mimo mapu (v jednotkách HUD)
-  let quitOpen = false;
+  let quitOpen = false, menuVisits = 1;
 
   // ---------- stav ----------
   let lv = null, tilesCv = null, bgCv = null, waterCv = null, mapHash = '';
@@ -51,7 +56,7 @@
     stage.style.setProperty('--ar', (cv.width / cv.height).toFixed(4));
     tilesCv = lv.renderTiles(document); waterCv = lv.renderWater(document); bgCv = FS.renderBackground(document, lv.theme, W, H);
     mapHash = hashMap(m); bullets = []; items = []; drops = []; hiddenItems.clear();
-    if (mode === 'play') AU.music(lv.theme.music);
+    if (mode === 'play') AU.music(AU.trackFor(lv.theme.music, match ? match.r : 1));
   }
 
   function mkPlayer(o) {
@@ -183,13 +188,13 @@
   function shotEvent(p, x, y, angs, g, m) {
     if (!online) return;
     const ev = { t: 's', x: Math.round(x), y: Math.round(y), a: angs, g };
-    if (m > 1) ev.m = m;
+    if (m !== 1) ev.m = +m.toFixed(2);
     if (p !== me) ev.o = p.id;
     emitEv(ev);
   }
   function fire(p) {
     const g = gunOf(p), d = GUNS[g]; p.cool = d.rate;
-    const m = p.buffs.dmg > 0 ? 2 : 1;
+    const m = (p.buffs.dmg > 0 ? 2 : 1) * (p.bot ? (BOTSKILL[p.lv] || BOTSKILL.normal).dmg : 1);
     const angs = []; for (let i = 0; i < d.pel; i++) angs.push(+(p.aim + (Math.random() - .5) * 2 * d.spr).toFixed(3));
     const mx = p.x + Math.cos(p.aim) * d.len, my = p.y - 14 + Math.sin(p.aim) * d.len;
     spawnShot(p.id, mx, my, angs, g, m); p.mf = .06; AU.sfx(d.snd, vol(p.x, p.y) * (p === me ? 1 : .8));
@@ -288,6 +293,14 @@
     return true;
   }
   function botBuy(b) {
+    const sk = BOTSKILL[b.lv] || BOTSKILL.normal;
+    if (sk.buy === 'cheap') {
+      // lehký bot si koupí nanejvýš levný samopal nebo pistoli a lehkou vestu
+      const cheap = FS.SHOP_CATS.slice(0, 2).flatMap(c => c.items).filter(id => canBuy(b, id)).sort((x, y) => FS.itemInfo(x).price - FS.itemInfo(y).price);
+      if (cheap.length && Math.random() < .5) buy(b, cheap[0]);
+      if (Math.random() < .3) buy(b, 'armor');
+      return;
+    }
     const cat = FS.SHOP_CATS[1 + Math.floor(Math.random() * 5)];
     const pick = ids => ids.filter(id => canBuy(b, id)).sort((x, y) => FS.itemInfo(y).price - FS.itemInfo(x).price)[0];
     let g = pick(cat.items);
@@ -398,6 +411,7 @@
       const gx = goal ? goal.x : t ? t.x : b.x, gy = goal ? goal.y : t ? t.y : b.y, dx = gx - b.x;
       const keep = GUNS[gunOf(b)].flame || GUNS[gunOf(b)].pel > 3 ? 60 : 180;
       b.dir = goal ? Math.sign(dx) : Math.abs(dx) > keep ? Math.sign(dx) : (Math.random() < .5 ? -1 : 1) * (Math.random() < .7 ? 1 : 0);
+      if (Math.random() < sk.idle - .3) b.dir = 0; // lehký bot občas jen postává
       b.up = gy < b.y - 40 && Math.random() < .7; b.dn = gy > b.y + 40 && Math.random() < .5;
     }
     // uvízl? (stojí u zdi a nehýbe se) → zkus to obejít z druhé strany
@@ -418,8 +432,9 @@
       aim = Math.atan2((t.y - 12) - (b.y - 14), t.x - b.x) + b.err;
       const g = GUNS[gunOf(b)], range = (g.flame ? 140 : g.pel > 3 ? 260 : 700) * sk.range;
       const see = bd < range && lv.los(b.x, b.y - 14, t.x, t.y - 12);
-      fireW = see && Math.random() < sk.fire && !(g.boom && bd < 100);
-      nade = see && bd > 120 && bd < 300 && b.nades > 0 && Math.random() < .01;
+      b.seeT = see ? (b.seeT || 0) + dt : 0;
+      fireW = see && b.seeT > sk.react && Math.random() < sk.fire && !(g.boom && bd < 100);
+      nade = see && bd > 120 && bd < 300 && b.nades > 0 && Math.random() < sk.nade;
       if (nade || g.arc) aim -= .3;
     }
     b.face = Math.cos(aim) >= 0 ? 1 : -1;
@@ -464,7 +479,7 @@
         if (match.ph === 'ready' || match.ph === 'buy') respawn(p); else p.alive = false;
         if (p.bot && match.ph === 'buy') botBuy(p);
       }
-      AU.music(lv.theme.music);
+      AU.music(AU.trackFor(lv.theme.music, match.r));
       if (match.ph === 'ready') AU.sfx('round', .7);
       if (match.ph === 'buy') openShops();
       if (match.ph === 'end') payRound();
@@ -499,7 +514,7 @@
   function enterPlay() {
     mode = 'play'; lobbyReady = false; lobbyReady2 = false;
     $('lobby').hidden = true; $('game').hidden = false;
-    I.capture = true; I.clear(); AU.init(); AU.music(lv.theme.music); cv.focus();
+    I.capture = true; I.clear(); AU.init(); AU.music(AU.trackFor(lv.theme.music, match ? match.r : 1)); cv.focus();
   }
   function finishMatch() {
     // zpět do lobby
@@ -511,7 +526,7 @@
     mode = 'lobby'; match = null; closeShops();
     $('lobby').hidden = false; $('game').hidden = true;
     I.capture = false; I.clear(); mouse.down = false; lobbyReady = false; lobbyReady2 = false;
-    AU.music('menu'); renderLobby(true);
+    menuVisits++; AU.music(AU.trackFor('menu', menuVisits)); renderLobby(true);
   }
 
   // ---------- síť ----------
@@ -562,7 +577,7 @@
     if (ev.t === 's' && GUNS[ev.g] && Array.isArray(ev.a)) {
       const angs = ev.a.slice(0, 12).map(Number).filter(Number.isFinite);
       const owner = ev.o ? String(ev.o) : sender.id, op = byId(owner) || sender;
-      if (Number.isFinite(+ev.x) && Number.isFinite(+ev.y)) { spawnShot(owner, +ev.x, +ev.y, angs, ev.g, ev.m === 2 ? 2 : 1); AU.sfx(GUNS[ev.g].snd, vol(+ev.x, +ev.y) * .8); }
+      if (Number.isFinite(+ev.x) && Number.isFinite(+ev.y)) { spawnShot(owner, +ev.x, +ev.y, angs, ev.g, Number.isFinite(+ev.m) && ev.m ? clamp(+ev.m, .3, 2) : 1); AU.sfx(GUNS[ev.g].snd, vol(+ev.x, +ev.y) * .8); }
       op.mf = .06;
     } else if (ev.t === 'p') { const id = ev.i | 0; items = items.filter(it => it.i !== id); hiddenItems.set(id, now()); }
     else if (ev.t === 'm') { drops = drops.filter(d => d.id !== String(ev.id)); }
@@ -1111,6 +1126,17 @@
   function leaveNet() { if (net) { net.leave(); net = null; } online = false; remotes.clear(); peerSeq.clear(); lobbyPeers = []; hostL = null; lobbyReady = false; }
 
   // nastavení zvuku, kláves a test připojení
+  const musSel = $('musSel');
+  musSel.innerHTML = '<option value="auto">Podle mapy (střídá se po kolech)</option><option value="random">Náhodně každé kolo</option>' +
+    AU.TRACKS.filter(n => n !== 'menu').map(n => '<option value="' + n + '">' + esc(AU.NAMES[n] || n) + '</option>').join('');
+  musSel.value = AU.pick;
+  musSel.addEventListener('change', () => {
+    AU.setPick(musSel.value); AU.init();
+    // ukázka skladby hned v lobby, ve hře se přepne hned
+    if (mode === 'play' && lv) AU.music(AU.trackFor(lv.theme.music, match ? match.r : 1));
+    else if (musSel.value !== 'auto' && musSel.value !== 'random') AU.music(musSel.value);
+    else AU.music(AU.trackFor('menu', menuVisits));
+  });
   const mv = $('mv'), sv = $('sv'); mv.value = Math.round(AU.mv * 100); sv.value = Math.round(AU.sv * 100);
   mv.addEventListener('input', () => AU.setMusic(mv.value / 100)); sv.addEventListener('input', () => { AU.setSfx(sv.value / 100); AU.sfx('pickup'); });
   I.mount($('keyTabs'), $('keyRows'), $('helpKeys'));

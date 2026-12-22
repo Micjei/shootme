@@ -111,6 +111,27 @@ const maps = [];
   maps.push({ id: 'pristav', name: 'Přístav', theme: 'harbor', tiles: m.rows() });
 }
 
+// Na mapě hrají nejvýš 4 hráči: nech jen 4 starty, které jsou nejdál od sebe (stejný výběr jako ve hře)
+{
+  global.window = global.window || {}; global.FS = window.FS = window.FS || {};
+  require('../js/config.js'); require('../js/engine.js');
+  for (const mp of maps) {
+    const lv = new FS.Level(FS.normalizeMap({ id: mp.id, name: mp.name, theme: mp.theme, tiles: mp.tiles }));
+    const cells = []; mp.tiles.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === 'S') cells.push([x, y]); });
+    const sp = lv.spawns.map((s, i) => Object.assign({ cell: cells[i] }, s));
+    if (sp.length <= 4) continue;
+    const d = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3);
+    let best = null, bd = -1, bs = -1;
+    for (let a = 0; a < sp.length; a++) for (let b = a + 1; b < sp.length; b++) for (let c = b + 1; c < sp.length; c++) for (let e = c + 1; e < sp.length; e++) {
+      const q = [sp[a], sp[b], sp[c], sp[e]]; let mn = Infinity, sum = 0;
+      for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) { const v = d(q[i], q[j]); mn = Math.min(mn, v); sum += v; }
+      if (mn > bd + 1 || (Math.abs(mn - bd) <= 1 && sum > bs)) { best = q; bd = mn; bs = sum; }
+    }
+    const keep = new Set(best.map(s => s.cell.join(',')));
+    mp.tiles = mp.tiles.map((r, y) => r.split('').map((ch, x) => ch === 'S' && !keep.has(x + ',' + y) ? ' ' : ch).join(''));
+  }
+}
+
 let out = '// Vestavěné mapy. Vygenerováno skriptem tools/build-maps.js\n';
 out += '// Znaky: # zeď, x pevná bedna, = plošina, ^ bodáky/láva, ~ voda, B budova v pozadí, T strom, L lampa, S start\n';
 out += '(function (FS) {\n  FS.MAPS = [\n';
